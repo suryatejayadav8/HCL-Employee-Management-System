@@ -6,7 +6,7 @@ pipeline {
     }
 
     stages {
-        stage('Build') {
+        stage('Maven Build') {
             steps {
                 dir('backend') {
                     sh 'mvn -B clean package'
@@ -14,16 +14,28 @@ pipeline {
             }
         }
 
-        stage('Build Result') {
+        stage('Docker Build') {
             steps {
-                echo 'PeopleDesk backend build completed successfully!'
+                dir('backend') {
+                    sh '''
+                        docker build \
+                          -t peopledesk-backend:${BUILD_NUMBER} \
+                          -t peopledesk-backend:latest .
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Docker Image') {
+            steps {
+                sh 'docker images peopledesk-backend'
             }
         }
     }
 
     post {
         success {
-            echo 'CI Pipeline: SUCCESS'
+            echo 'CI Pipeline: SUCCESS - Maven build and Docker image build completed!'
         }
         failure {
             echo 'CI Pipeline: FAILED'
