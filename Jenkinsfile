@@ -14,6 +14,22 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    dir('backend') {
+                        sh '''
+                            export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
+
+                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar \
+                              -Dsonar.projectKey=peopledesk-ems \
+                              -Dsonar.host.url="$SONAR_HOST_URL"
+                        '''
+                    }
+                }
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 dir('backend') {
@@ -35,7 +51,7 @@ pipeline {
 
     post {
         success {
-            echo 'CI Pipeline: SUCCESS - Maven build and Docker image build completed!'
+            echo 'CI Pipeline: SUCCESS - Maven, SonarQube and Docker completed!'
         }
         failure {
             echo 'CI Pipeline: FAILED'
