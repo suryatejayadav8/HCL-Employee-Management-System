@@ -17,14 +17,18 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    dir('backend') {
-                        sh '''
-                            export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
-
-                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar \
-                              -Dsonar.projectKey=peopledesk-ems \
-                              -Dsonar.host.url="$SONAR_HOST_URL"
-                        '''
+                    withCredentials([string(
+                        credentialsId: 'sonarqube-token',
+                        variable: 'SONAR_TOKEN'
+                    )]) {
+                        dir('backend') {
+                            sh '''
+                                mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar \
+                                  -Dsonar.projectKey=peopledesk-ems \
+                                  -Dsonar.host.url="$SONAR_HOST_URL" \
+                                  -Dsonar.login="$SONAR_TOKEN"
+                            '''
+                        }
                     }
                 }
             }
