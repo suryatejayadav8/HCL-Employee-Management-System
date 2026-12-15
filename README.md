@@ -262,3 +262,5 @@ If you use both a production domain and a Vercel preview domain, add both comma-
 | POST | `/api/employees` | Create employee |
 | PUT | `/api/employees/{id}` | Update employee |
 | DELETE | `/api/employees/{id}` | Delete employee |
+
+CI/CD automatic polling test.
