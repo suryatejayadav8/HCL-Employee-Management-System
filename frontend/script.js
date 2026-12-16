@@ -1,4 +1,5 @@
-const API_BASE = (window.API_BASE_URL || "http://localhost:8083/api").replace(/\/$/, "");
+const IS_LOCAL_HOST = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API_BASE = (window.API_BASE_URL || (IS_LOCAL_HOST ? "http://localhost:8083/api" : "")).replace(/\/$/, "");
 const PHOTO_STORAGE_KEY = "peopledesk_employee_photos_v1";
 const PHONE_REGEX = /^[+0-9() .-]{7,20}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -304,6 +305,9 @@ function showToast(message, type = "default") {
 
 /* ==================== API CLIENT ==================== */
 async function apiRequest(path, options = {}) {
+    if (!API_BASE) {
+        throw new Error("Production backend URL is not configured in frontend/config.js.");
+    }
     const response = await fetch(`${API_BASE}${path}`, {
         ...options,
         headers: {
@@ -398,7 +402,8 @@ async function loadEmployees({ notify = false } = {}) {
     } catch (error) {
         state.employees = [...FALLBACK_SAMPLE_EMPLOYEES];
         state.lastError = error.message;
-        el.apiAlertText.textContent = `Spring Boot API unreachable (${API_BASE}) — showing temporary offline preview records: ${error.message}`;
+        const label = API_BASE || "unconfigured production URL";
+        el.apiAlertText.textContent = `Spring Boot API unreachable (${label}) — showing temporary offline preview records: ${error.message}`;
         el.apiAlertBanner.classList.remove("hidden");
 
         syncFilterDropdowns();
@@ -1166,7 +1171,9 @@ async function handleCsvImport(file) {
 
 /* ==================== EVENTS ==================== */
 function bindEvents() {
-    el.sidebarApiDomain.textContent = API_BASE.replace(/^https?:\/\//, "");
+    el.sidebarApiDomain.textContent = API_BASE
+        ? API_BASE.replace(/^https?:\/\//, "")
+        : "Backend URL not set";
 
     // Sidebar navigation
     el.navItems.forEach(btn => {
