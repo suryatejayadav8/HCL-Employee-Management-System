@@ -13,6 +13,14 @@ const AVATAR_GRADIENTS = [
     "linear-gradient(135deg, #fb7185, #e11d48)"
 ];
 
+const FALLBACK_SAMPLE_EMPLOYEES = [
+    { id: 1001, firstName: "John", lastName: "Doe", email: "john.doe@email.com", phone: "9876543210", department: "IT", designation: "Software Engineer", salary: 750000, joiningDate: "2025-01-01", status: "ACTIVE" },
+    { id: 1002, firstName: "Jane", lastName: "Smith", email: "jane.smith@email.com", phone: "9876543211", department: "HR", designation: "HR Manager", salary: 680000, joiningDate: "2025-02-12", status: "ON_LEAVE" },
+    { id: 1003, firstName: "Alex", lastName: "Johnson", email: "alex.johnson@email.com", phone: "9876543212", department: "Engineering", designation: "UX Designer", salary: 720000, joiningDate: "2025-02-12", status: "PENDING" },
+    { id: 1004, firstName: "Emily", lastName: "Davis", email: "emily.davis@email.com", phone: "9876543213", department: "Marketing", designation: "Marketing Lead", salary: 640000, joiningDate: "2025-03-18", status: "ACTIVE" },
+    { id: 1005, firstName: "Michael", lastName: "Brown", email: "michael.brown@email.com", phone: "9876543214", department: "Sales", designation: "Sales Executive", salary: 580000, joiningDate: "2025-04-22", status: "INACTIVE" }
+];
+
 const MODULE_DESCRIPTIONS = {
     attendance: {
         title: "Attendance",
@@ -388,14 +396,15 @@ async function loadEmployees({ notify = false } = {}) {
             showToast(`Synced ${state.employees.length} employee record(s).`, "success");
         }
     } catch (error) {
-        state.employees = [];
+        state.employees = [...FALLBACK_SAMPLE_EMPLOYEES];
         state.lastError = error.message;
-        el.apiAlertText.textContent = `Spring Boot API unreachable (${API_BASE}): ${error.message}`;
+        el.apiAlertText.textContent = `Spring Boot API unreachable (${API_BASE}) — showing temporary offline preview records: ${error.message}`;
         el.apiAlertBanner.classList.remove("hidden");
 
+        syncFilterDropdowns();
         renderAll();
         updateLastUpdatedDisplay();
-        showToast(error.message, "error");
+        showToast("Backend API unreachable — displaying offline fallback preview.", "error");
     }
 }
 
@@ -567,20 +576,20 @@ function renderHiresExitsChart() {
                     data: hiresByMonth,
                     backgroundColor: hiresGradient,
                     hoverBackgroundColor: tealColor,
-                    borderRadius: { topLeft: 5, topRight: 5 },
-                    maxBarThickness: 22,
-                    barPercentage: 0.72,
-                    categoryPercentage: 0.6
+                    borderRadius: { topLeft: 6, topRight: 6 },
+                    maxBarThickness: 26,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.62
                 },
                 {
                     label: "Exits",
                     data: exitsByMonth,
                     backgroundColor: exitsGradient,
                     hoverBackgroundColor: "#e55c5c",
-                    borderRadius: { topLeft: 5, topRight: 5 },
-                    maxBarThickness: 22,
-                    barPercentage: 0.72,
-                    categoryPercentage: 0.6
+                    borderRadius: { topLeft: 6, topRight: 6 },
+                    maxBarThickness: 26,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.62
                 }
             ]
         },
@@ -626,7 +635,7 @@ function renderHiresExitsChart() {
                 },
                 y: {
                     beginAtZero: true,
-                    suggestedMax: Math.max(5, ...hiresByMonth) + 1,
+                    suggestedMax: Math.max(4, ...hiresByMonth),
                     border: { display: false },
                     grid: {
                         color: "#f1f3f5"
@@ -644,7 +653,7 @@ function renderHiresExitsChart() {
 }
 
 function renderEmployeeTable() {
-    if (state.lastError) {
+    if (state.lastError && !state.employees.length) {
         el.employeeTableBody.innerHTML = `
             <tr>
                 <td colspan="9" class="table-state">

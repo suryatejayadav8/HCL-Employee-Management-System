@@ -226,6 +226,8 @@ a:focus-visible {
     border: 1px solid transparent;
     border-radius: 8px;
     background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
     color: var(--muted);
     font-size: 13px;
     font-weight: 500;
@@ -265,12 +267,12 @@ a:focus-visible {
 
 .nav-count {
     margin-left: auto;
-    padding: 1px 6px;
+    padding: 1px 7px;
     border-radius: 999px;
-    background: #fee2e2;
-    color: #b91c1c;
+    background: #f3f4f6;
+    color: var(--ink-secondary);
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .nav-section {
@@ -781,7 +783,7 @@ a:focus-visible {
 
 .chart-canvas-wrap {
     position: relative;
-    height: 290px;
+    height: 255px;
     width: 100%;
     min-width: 0;
 }
