@@ -533,11 +533,25 @@ function renderHiresExitsChart() {
     });
 
     el.chartScopeNote.textContent = state.chartYear === "ALL"
-        ? "All Years • MySQL joiningDate (Exits not tracked in API)"
-        : `${state.chartYear} • MySQL joiningDate (Exits not tracked in API)`;
+        ? "MySQL joiningDate"
+        : `${state.chartYear} • joiningDate`;
 
     const ctx = canvas.getContext("2d");
     const tealColor = getAccentBarColor();
+
+    const makeVerticalGradient = (topColor, bottomColor) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, 260);
+        grad.addColorStop(0, topColor);
+        grad.addColorStop(1, bottomColor);
+        return grad;
+    };
+
+    const hiresGradient = state.accent === "purple"
+        ? makeVerticalGradient("#6366f1", "rgba(99, 102, 241, 0.42)")
+        : state.accent === "teal"
+            ? makeVerticalGradient("#0d9488", "rgba(13, 148, 136, 0.42)")
+            : makeVerticalGradient("#25b5a0", "rgba(44, 181, 160, 0.45)");
+    const exitsGradient = makeVerticalGradient("#f17171", "rgba(241, 113, 113, 0.42)");
 
     if (state.chartInstance) {
         state.chartInstance.destroy();
@@ -551,20 +565,22 @@ function renderHiresExitsChart() {
                 {
                     label: "New Hires",
                     data: hiresByMonth,
-                    backgroundColor: tealColor,
-                    hoverBackgroundColor: "#1e9e8c",
-                    borderRadius: { topLeft: 4, topRight: 4 },
-                    barPercentage: 0.65,
-                    categoryPercentage: 0.56
+                    backgroundColor: hiresGradient,
+                    hoverBackgroundColor: tealColor,
+                    borderRadius: { topLeft: 5, topRight: 5 },
+                    maxBarThickness: 22,
+                    barPercentage: 0.72,
+                    categoryPercentage: 0.6
                 },
                 {
                     label: "Exits",
                     data: exitsByMonth,
-                    backgroundColor: "#f17171",
+                    backgroundColor: exitsGradient,
                     hoverBackgroundColor: "#e55c5c",
-                    borderRadius: { topLeft: 4, topRight: 4 },
-                    barPercentage: 0.65,
-                    categoryPercentage: 0.56
+                    borderRadius: { topLeft: 5, topRight: 5 },
+                    maxBarThickness: 22,
+                    barPercentage: 0.72,
+                    categoryPercentage: 0.6
                 }
             ]
         },
@@ -1369,8 +1385,9 @@ function bindEvents() {
         const rect = dotsBtn.getBoundingClientRect();
         el.rowActionMenu.classList.remove("hidden");
         const menuWidth = el.rowActionMenu.offsetWidth || 164;
+        const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
         el.rowActionMenu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 130)}px`;
-        el.rowActionMenu.style.left = `${Math.max(12, rect.right - menuWidth)}px`;
+        el.rowActionMenu.style.left = `${Math.min(maxLeft, Math.max(12, rect.right - menuWidth))}px`;
     });
 
     el.rowActionMenu.addEventListener("click", e => {
