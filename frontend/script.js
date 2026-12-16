@@ -3,152 +3,172 @@ const PHOTO_STORAGE_KEY = "peopledesk_employee_photos_v1";
 const PHONE_REGEX = /^[+0-9() .-]{7,20}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const CHART_PALETTE = [
-    "#2563eb",
-    "#7c3aed",
-    "#4db6ac",
-    "#f59e0b",
-    "#ec4899",
-    "#06b6d4",
-    "#10b981",
-    "#6366f1"
+const AVATAR_GRADIENTS = [
+    "linear-gradient(135deg, #34d399, #10b981)",
+    "linear-gradient(135deg, #2dd4bf, #0d9488)",
+    "linear-gradient(135deg, #a78bfa, #7c3aed)",
+    "linear-gradient(135deg, #60a5fa, #2563eb)",
+    "linear-gradient(135deg, #fb7185, #e11d48)"
 ];
 
-const AVATAR_COLORS = [
-    "linear-gradient(135deg, #2563eb, #1d4ed8)",
-    "linear-gradient(135deg, #7c3aed, #5b21b6)",
-    "linear-gradient(135deg, #0d9488, #0f766e)",
-    "linear-gradient(135deg, #d97706, #b45309)",
-    "linear-gradient(135deg, #db2777, #9d174d)",
-    "linear-gradient(135deg, #0284c7, #0369a1)"
-];
+const MODULE_DESCRIPTIONS = {
+    attendance: {
+        title: "Attendance",
+        desc: "Attendance tracking endpoints are not yet configured in the Spring Boot backend. Currently available endpoints are /api/employees and /api/health."
+    },
+    invoices: {
+        title: "Invoices",
+        desc: "Invoice management is not yet supported by the Spring Boot backend schema."
+    },
+    performance: {
+        title: "Performance",
+        desc: "Performance review tracking requires additional backend endpoints and database tables."
+    },
+    reimbursements: {
+        title: "Reimbursements",
+        desc: "Expense reimbursement workflows are not currently exposed by the backend API."
+    },
+    timesheets: {
+        title: "Timesheets",
+        desc: "Timesheet logging is not currently supported by the Spring Boot backend."
+    },
+    overtime: {
+        title: "Overtime Logs",
+        desc: "Overtime tracking requires backend shift/attendance models not present in the current API."
+    },
+    feedback: {
+        title: "Feedback",
+        desc: "Internal feedback submission is not yet backed by a server endpoint."
+    },
+    help: {
+        title: "Help Center",
+        desc: "PeopleDesk connects to your local Spring Boot API for full Employee CRUD (Create, Read, Update, Delete), live search, filtering, and MySQL-backed statistics."
+    }
+};
 
 const state = {
     employees: [],
-    currentView: "dashboard",
+    currentView: "employees",
     searchQuery: "",
-    departmentFilter: "ALL",
+    dateRange: "ALL",
     statusFilter: "ALL",
+    departmentFilter: "ALL",
+    sortOrder: "ID_ASC",
+    chartYear: "ALL",
     currentPage: 1,
     pageSize: 5,
-    isLoading: false,
-    lastError: null,
-    addPhotoDataUrl: null,
-    editPhotoDataUrl: null,
+    selectedIds: new Set(),
+    activeRowMenuId: null,
+    viewingId: null,
     pendingDeleteId: null,
-    viewingEmployeeId: null,
-    charts: {
-        overviewDonut: null,
-        departmentBar: null,
-        salaryBar: null,
-        statusDonut: null
-    }
+    modalPhotoDataUrl: null,
+    lastUpdatedAt: null,
+    lastError: null,
+    chartInstance: null,
+    accent: "default"
 };
 
 const el = {
     sidebar: document.getElementById("sidebar"),
     sidebarBackdrop: document.getElementById("sidebarBackdrop"),
     mobileMenuBtn: document.getElementById("mobileMenuBtn"),
-    navItems: document.querySelectorAll(".sidebar-nav .nav-item[data-view]"),
-    views: document.querySelectorAll(".view-section"),
-    globalSearch: document.getElementById("globalSearchInput"),
-    apiStatusChip: document.getElementById("apiStatusChip"),
-    apiStatusText: document.getElementById("apiStatusText"),
-    notificationBtn: document.getElementById("notificationBtn"),
-    notificationMenu: document.getElementById("notificationMenu"),
-    notificationList: document.getElementById("notificationList"),
-    notifCountLabel: document.getElementById("notifCountLabel"),
-    notifBadge: document.getElementById("notifBadge"),
-    topbarProfileBtn: document.getElementById("topbarProfileBtn"),
-    profileMenu: document.getElementById("profileMenu"),
+    sidebarSearch: document.getElementById("sidebarSearchInput"),
+    sidebarApiDomain: document.getElementById("sidebarApiDomain"),
+    sidebarNotifCount: document.getElementById("sidebarNotifCount"),
+    favoritesToggle: document.getElementById("favoritesToggle"),
+    favoritesList: document.getElementById("favoritesList"),
+    navItems: document.querySelectorAll(".sidebar .nav-item[data-view]"),
 
-    todayDateText: document.getElementById("todayDateText"),
-    dashboardErrorBanner: document.getElementById("dashboardErrorBanner"),
-    dashboardErrorText: document.getElementById("dashboardErrorText"),
-    retryLoadBtn: document.getElementById("retryLoadBtn"),
+    topbarTitle: document.getElementById("topbarPageTitle"),
+    topbarIcon: document.getElementById("topbarPageIcon"),
+    lastUpdatedText: document.getElementById("lastUpdatedText"),
+    appearanceToggleBtn: document.getElementById("appearanceToggleBtn"),
+    refreshDataBtn: document.getElementById("refreshDataBtn"),
+    editLayoutBtn: document.getElementById("editLayoutBtn"),
+    editLayoutMenu: document.getElementById("editLayoutMenu"),
+    toggleOverviewCards: document.getElementById("toggleOverviewCards"),
+    toggleChartCard: document.getElementById("toggleChartCard"),
+    toggleCompactMode: document.getElementById("toggleCompactMode"),
 
+    apiAlertBanner: document.getElementById("apiAlertBanner"),
+    apiAlertText: document.getElementById("apiAlertText"),
+    retryApiBtn: document.getElementById("retryApiBtn"),
+
+    overviewCardsSection: document.getElementById("overviewCardsSection"),
+    hiresChartSection: document.getElementById("hiresChartSection"),
     statTotal: document.getElementById("statTotal"),
-    statTotalTrend: document.getElementById("statTotalTrend"),
     statActive: document.getElementById("statActive"),
-    statActiveTrend: document.getElementById("statActiveTrend"),
-    statOnLeave: document.getElementById("statOnLeave"),
-    statOnLeaveTrend: document.getElementById("statOnLeaveTrend"),
+    statInactive: document.getElementById("statInactive"),
     statDepartments: document.getElementById("statDepartments"),
-    statDepartmentsTrend: document.getElementById("statDepartmentsTrend"),
-    donutCenterTotal: document.getElementById("donutCenterTotal"),
-    overviewLegend: document.getElementById("overviewLegend"),
 
-    directorySearch: document.getElementById("directorySearchInput"),
-    departmentFilter: document.getElementById("departmentFilter"),
-    statusFilter: document.getElementById("statusFilter"),
-    resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+    chartYearSelect: document.getElementById("chartYearSelect"),
+    chartScopeNote: document.getElementById("chartScopeNote"),
+
+    tableSearch: document.getElementById("tableSearchInput"),
+    joinedDateFilterBtn: document.getElementById("joinedDateFilterBtn"),
+    joinedDateLabel: document.getElementById("joinedDateLabel"),
+    joinedDateMenu: document.getElementById("joinedDateMenu"),
+    statusFilterSelect: document.getElementById("statusFilterSelect"),
+    moreFiltersBtn: document.getElementById("moreFiltersBtn"),
+    moreFiltersLabel: document.getElementById("moreFiltersLabel"),
+    moreFiltersMenu: document.getElementById("moreFiltersMenu"),
+    departmentFilterSelect: document.getElementById("departmentFilterSelect"),
+    sortOrderSelect: document.getElementById("sortOrderSelect"),
+    clearAllFiltersBtn: document.getElementById("clearAllFiltersBtn"),
+    selectAllCheckbox: document.getElementById("selectAllCheckbox"),
+    bulkSelectionInfo: document.getElementById("bulkSelectionInfo"),
     employeeTableBody: document.getElementById("employeeTableBody"),
-    paginationSummary: document.getElementById("paginationSummary"),
+    paginationInfo: document.getElementById("paginationInfo"),
     paginationControls: document.getElementById("paginationControls"),
+    rowActionMenu: document.getElementById("rowActionMenu"),
 
-    addEmployeeForm: document.getElementById("addEmployeeForm"),
-    addFullName: document.getElementById("addFullName"),
-    addDepartment: document.getElementById("addDepartment"),
-    addEmail: document.getElementById("addEmail"),
-    addDesignation: document.getElementById("addDesignation"),
-    addCustomDesignation: document.getElementById("addCustomDesignation"),
-    addPhone: document.getElementById("addPhone"),
-    addSalary: document.getElementById("addSalary"),
-    addJoiningDate: document.getElementById("addJoiningDate"),
-    addStatus: document.getElementById("addStatus"),
-    addStatusDot: document.getElementById("addStatusDot"),
-    addPhotoInput: document.getElementById("addPhotoInput"),
-    addPhotoPreview: document.getElementById("addPhotoPreview"),
-    addUploadPhotoBtn: document.getElementById("addUploadPhotoBtn"),
-    addRemovePhotoBtn: document.getElementById("addRemovePhotoBtn"),
-    addPhotoLocalNote: document.getElementById("addPhotoLocalNote"),
-    addFormAlert: document.getElementById("addFormAlert"),
-    saveEmployeeBtn: document.getElementById("saveEmployeeBtn"),
+    csvImportInput: document.getElementById("csvImportInput"),
+    importCsvBtn: document.getElementById("importCsvBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
 
-    departmentsGrid: document.getElementById("departmentsGrid"),
-    kpiTotalPayroll: document.getElementById("kpiTotalPayroll"),
-    kpiAvgSalary: document.getElementById("kpiAvgSalary"),
-    kpiActiveRate: document.getElementById("kpiActiveRate"),
-    kpiTopDept: document.getElementById("kpiTopDept"),
-
+    dashboardSummaryGrid: document.getElementById("dashboardSummaryGrid"),
+    payrollContent: document.getElementById("payrollContent"),
+    notificationsContent: document.getElementById("notificationsContent"),
     settingsApiUrl: document.getElementById("settingsApiUrl"),
-    settingsHealthStatus: document.getElementById("settingsHealthStatus"),
-    testConnectionBtn: document.getElementById("testConnectionBtn"),
-    pageSizeSelect: document.getElementById("pageSizeSelect"),
+    settingsHealthBadge: document.getElementById("settingsHealthBadge"),
+    rowsPerPageSelect: document.getElementById("rowsPerPageSelect"),
+    moduleViewTitle: document.getElementById("moduleViewTitle"),
+    moduleViewBody: document.getElementById("moduleViewBody"),
 
-    editModal: document.getElementById("editEmployeeModal"),
-    editForm: document.getElementById("editEmployeeForm"),
-    editEmployeeId: document.getElementById("editEmployeeId"),
-    editFullName: document.getElementById("editFullName"),
-    editDepartment: document.getElementById("editDepartment"),
-    editEmail: document.getElementById("editEmail"),
-    editDesignation: document.getElementById("editDesignation"),
-    editCustomDesignation: document.getElementById("editCustomDesignation"),
-    editPhone: document.getElementById("editPhone"),
-    editSalary: document.getElementById("editSalary"),
-    editJoiningDate: document.getElementById("editJoiningDate"),
-    editStatus: document.getElementById("editStatus"),
-    editStatusDot: document.getElementById("editStatusDot"),
-    editPhotoPreview: document.getElementById("editPhotoPreview"),
-    editPhotoInput: document.getElementById("editPhotoInput"),
-    editChangePhotoBtn: document.getElementById("editChangePhotoBtn"),
-    editFormError: document.getElementById("editFormError"),
-    updateEmployeeBtn: document.getElementById("updateEmployeeBtn"),
+    employeeModal: document.getElementById("employeeModal"),
+    employeeModalTitle: document.getElementById("employeeModalTitle"),
+    employeeModalSubtitle: document.getElementById("employeeModalSubtitle"),
+    employeeForm: document.getElementById("employeeForm"),
+    empIdInput: document.getElementById("empIdInput"),
+    empFullName: document.getElementById("empFullName"),
+    empEmail: document.getElementById("empEmail"),
+    empPhone: document.getElementById("empPhone"),
+    empDepartment: document.getElementById("empDepartment"),
+    empJobTitle: document.getElementById("empJobTitle"),
+    empSalary: document.getElementById("empSalary"),
+    empJoinedDate: document.getElementById("empJoinedDate"),
+    empStatus: document.getElementById("empStatus"),
+    empPhotoInput: document.getElementById("empPhotoInput"),
+    modalPhotoPreview: document.getElementById("modalPhotoPreview"),
+    choosePhotoBtn: document.getElementById("choosePhotoBtn"),
+    removePhotoBtn: document.getElementById("removePhotoBtn"),
+    employeeFormError: document.getElementById("employeeFormError"),
+    saveEmployeeBtn: document.getElementById("saveEmployeeBtn"),
 
     viewModal: document.getElementById("viewEmployeeModal"),
     viewEmployeeBody: document.getElementById("viewEmployeeBody"),
-    viewToEditBtn: document.getElementById("viewToEditBtn"),
+    editFromViewBtn: document.getElementById("editFromViewBtn"),
 
     deleteModal: document.getElementById("deleteConfirmModal"),
-    deleteModalText: document.getElementById("deleteModalText"),
+    deleteModalMessage: document.getElementById("deleteModalMessage"),
     confirmDeleteBtn: document.getElementById("confirmDeleteBtn"),
 
-    logoutModal: document.getElementById("logoutModal"),
     toast: document.getElementById("toast")
 };
 
-/* ==================== UTILITIES ==================== */
+/* ==================== HELPERS ==================== */
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;",
@@ -161,23 +181,27 @@ function escapeHtml(value) {
 
 function getTodayIso() {
     const now = new Date();
-    const offsetMs = now.getTimezoneOffset() * 60000;
-    return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
 
-function formatDisplayDate(dateStr) {
+function formatTableDate(dateStr) {
     if (!dateStr) return "—";
     const d = new Date(`${dateStr}T00:00:00`);
     if (Number.isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function formatINR(amount) {
+function formatCurrency(amount) {
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 0
     }).format(Number(amount || 0));
+}
+
+function formatUserId(id) {
+    return `EMP-${String(id).padStart(4, "0")}`;
 }
 
 function getFullName(emp) {
@@ -192,13 +216,42 @@ function getInitials(empOrName) {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function getAvatarGradient(seed) {
-    const str = String(seed || "0");
-    let hash = 0;
+function hashIndex(text, modulo) {
+    let h = 0;
+    const str = String(text || "");
     for (let i = 0; i < str.length; i += 1) {
-        hash = (hash * 31 + str.charCodeAt(i)) % AVATAR_COLORS.length;
+        h = (h * 31 + str.charCodeAt(i)) % modulo;
     }
-    return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    return Math.abs(h) % modulo;
+}
+
+function getDepartmentTagClass(dept) {
+    const d = String(dept || "").toLowerCase();
+    if (d === "it" || d.includes("support")) return "dept-it";
+    if (d.includes("hr") || d.includes("human")) return "dept-hr";
+    if (d.includes("eng")) return "dept-engineering";
+    if (d.includes("market")) return "dept-marketing";
+    if (d.includes("sales")) return "dept-sales";
+    if (d.includes("fin")) return "dept-finance";
+    if (d.includes("oper")) return "dept-operations";
+    return "dept-qa";
+}
+
+function getJobTagClass(job) {
+    return `job-${hashIndex(job, 6)}`;
+}
+
+function getStatusBadgeHtml(status) {
+    if (status === "ACTIVE") {
+        return `<span class="status-badge status-active"><i class="fa-regular fa-circle-check"></i> Active</span>`;
+    }
+    if (status === "ON_LEAVE") {
+        return `<span class="status-badge status-leave"><i class="fa-regular fa-clock"></i> On Leave</span>`;
+    }
+    if (status === "PENDING") {
+        return `<span class="status-badge status-pending"><i class="fa-regular fa-clock"></i> Pending</span>`;
+    }
+    return `<span class="status-badge status-inactive"><i class="fa-regular fa-circle-xmark"></i> Inactive</span>`;
 }
 
 function loadPhotoMap() {
@@ -221,14 +274,11 @@ function saveEmployeePhoto(email, dataUrl) {
     try {
         const map = loadPhotoMap();
         const key = email.trim().toLowerCase();
-        if (dataUrl) {
-            map[key] = dataUrl;
-        } else {
-            delete map[key];
-        }
+        if (dataUrl) map[key] = dataUrl;
+        else delete map[key];
         localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(map));
     } catch {
-        // Ignore storage quota errors cleanly
+        // Ignore quota errors
     }
 }
 
@@ -241,7 +291,7 @@ function showToast(message, type = "default") {
     window.clearTimeout(showToast.timer);
     showToast.timer = window.setTimeout(() => {
         el.toast.classList.remove("show");
-    }, 3400);
+    }, 3200);
 }
 
 /* ==================== API CLIENT ==================== */
@@ -272,115 +322,505 @@ async function apiRequest(path, options = {}) {
         }
         throw new Error(message);
     }
-
     return payload;
 }
 
-function setApiStatus(status, text) {
-    el.apiStatusChip.classList.remove("connected", "error");
-    if (status === "connected") {
-        el.apiStatusChip.classList.add("connected");
-    } else if (status === "error") {
-        el.apiStatusChip.classList.add("error");
+function updateLastUpdatedDisplay() {
+    if (state.lastError) {
+        el.lastUpdatedText.textContent = "API offline";
+        return;
     }
-    el.apiStatusText.textContent = text;
+    if (!state.lastUpdatedAt) {
+        el.lastUpdatedText.textContent = "Connecting…";
+        return;
+    }
+    const diffSec = Math.floor((Date.now() - state.lastUpdatedAt) / 1000);
+    if (diffSec < 60) {
+        el.lastUpdatedText.textContent = "Last update just now";
+    } else {
+        const mins = Math.floor(diffSec / 60);
+        el.lastUpdatedText.textContent = `Last update ${mins} min ago`;
+    }
 }
 
 async function checkApiHealth() {
-    if (el.settingsHealthStatus) {
-        el.settingsHealthStatus.className = "status-pill status-inactive";
-        el.settingsHealthStatus.textContent = "Checking…";
+    if (el.settingsHealthBadge) {
+        el.settingsHealthBadge.className = "status-badge status-pending";
+        el.settingsHealthBadge.textContent = "Checking…";
     }
     try {
-        const health = await apiRequest("/health");
-        if (el.settingsHealthStatus) {
-            el.settingsHealthStatus.className = "status-pill status-active";
-            el.settingsHealthStatus.textContent = `${health.status || "UP"} • Connected`;
+        const res = await apiRequest("/health");
+        if (el.settingsHealthBadge) {
+            el.settingsHealthBadge.className = "status-badge status-active";
+            el.settingsHealthBadge.textContent = `${res.status || "UP"} • Connected`;
         }
         return true;
-    } catch (error) {
-        if (el.settingsHealthStatus) {
-            el.settingsHealthStatus.className = "status-pill status-leave";
-            el.settingsHealthStatus.textContent = "Offline / Unreachable";
+    } catch {
+        if (el.settingsHealthBadge) {
+            el.settingsHealthBadge.className = "status-badge status-inactive";
+            el.settingsHealthBadge.textContent = "Offline";
         }
         return false;
     }
 }
 
-async function loadEmployees({ showLoadingToast = false } = {}) {
-    state.isLoading = true;
-    state.lastError = null;
-    renderLoadingState();
-
-    try {
-        const data = await apiRequest("/employees");
-        state.employees = Array.isArray(data) ? data : [];
-        setApiStatus("connected", "API Connected");
-        el.dashboardErrorBanner.classList.add("hidden");
-
-        syncDynamicSelectOptions();
-        renderAllViews();
-        updateNotifications();
-
-        if (showLoadingToast) {
-            showToast(`Loaded ${state.employees.length} employee records.`, "success");
-        }
-    } catch (error) {
-        state.employees = [];
-        state.lastError = error.message;
-        setApiStatus("error", "API Offline");
-        el.dashboardErrorText.textContent = `Could not connect to Spring Boot API (${API_BASE}): ${error.message}`;
-        el.dashboardErrorBanner.classList.remove("hidden");
-
-        renderAllViews();
-        updateNotifications();
-        showToast(error.message, "error");
-    } finally {
-        state.isLoading = false;
-    }
-}
-
-function renderLoadingState() {
+async function loadEmployees({ notify = false } = {}) {
     el.employeeTableBody.innerHTML = `
         <tr>
-            <td colspan="7" class="table-state">
+            <td colspan="9" class="table-state">
                 <div class="spinner"></div>
                 <span>Loading employees from Spring Boot API…</span>
             </td>
         </tr>`;
+
+    try {
+        const data = await apiRequest("/employees");
+        state.employees = Array.isArray(data) ? data : [];
+        state.lastError = null;
+        state.lastUpdatedAt = Date.now();
+        el.apiAlertBanner.classList.add("hidden");
+
+        syncFilterDropdowns();
+        renderAll();
+        updateLastUpdatedDisplay();
+
+        if (notify) {
+            showToast(`Synced ${state.employees.length} employee record(s).`, "success");
+        }
+    } catch (error) {
+        state.employees = [];
+        state.lastError = error.message;
+        el.apiAlertText.textContent = `Spring Boot API unreachable (${API_BASE}): ${error.message}`;
+        el.apiAlertBanner.classList.remove("hidden");
+
+        renderAll();
+        updateLastUpdatedDisplay();
+        showToast(error.message, "error");
+    }
 }
 
-/* ==================== NAVIGATION ==================== */
-function setView(viewName) {
-    state.currentView = viewName;
+/* ==================== FILTERS & SORTING ==================== */
+function syncFilterDropdowns() {
+    const departments = Array.from(
+        new Set(state.employees.map(e => e.department).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
 
-    el.views.forEach(section => {
-        section.classList.toggle("hidden", section.id !== `view-${viewName}`);
-    });
+    const prevDept = el.departmentFilterSelect.value || "ALL";
+    el.departmentFilterSelect.innerHTML = `<option value="ALL">All Departments</option>` +
+        departments.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+    el.departmentFilterSelect.value = departments.includes(prevDept) ? prevDept : "ALL";
+    state.departmentFilter = el.departmentFilterSelect.value;
 
-    const activeNavKey = viewName === "add-employee" ? "employees" : viewName;
-    el.navItems.forEach(item => {
-        const isActive = item.dataset.view === activeNavKey;
-        item.classList.toggle("active", isActive);
-        if (isActive) {
-            item.setAttribute("aria-current", "page");
-        } else {
-            item.removeAttribute("aria-current");
+    // Also add any existing DB department to the modal <select>
+    departments.forEach(d => {
+        const exists = Array.from(el.empDepartment.options).some(opt => opt.value === d);
+        if (!exists) {
+            const opt = document.createElement("option");
+            opt.value = d;
+            opt.textContent = d;
+            el.empDepartment.appendChild(opt);
         }
     });
 
-    if (viewName === "add-employee") {
-        resetAddForm();
-    } else if (viewName === "dashboard") {
-        renderDashboardCharts();
-    } else if (viewName === "analytics") {
-        renderAnalytics();
-    } else if (viewName === "settings") {
-        el.settingsApiUrl.textContent = API_BASE;
-        checkApiHealth();
+    // Sync chart years
+    const years = Array.from(
+        new Set(
+            state.employees
+                .map(e => (e.joiningDate ? String(e.joiningDate).slice(0, 4) : null))
+                .filter(Boolean)
+        )
+    ).sort((a, b) => b.localeCompare(a));
+
+    const prevYear = el.chartYearSelect.value || "ALL";
+    el.chartYearSelect.innerHTML = `<option value="ALL">All Years</option>` +
+        years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join("");
+    el.chartYearSelect.value = years.includes(prevYear) ? prevYear : "ALL";
+    state.chartYear = el.chartYearSelect.value;
+}
+
+function matchesDateRange(joiningDate, range) {
+    if (range === "ALL" || !joiningDate) return true;
+    const joined = new Date(`${joiningDate}T00:00:00`);
+    if (Number.isNaN(joined.getTime())) return true;
+    const now = new Date();
+    if (range === "THIS_YEAR") {
+        return joined.getFullYear() === now.getFullYear();
+    }
+    const daysDiff = (now - joined) / (1000 * 60 * 60 * 24);
+    if (range === "30D") return daysDiff <= 30;
+    if (range === "6M") return daysDiff <= 183;
+    return true;
+}
+
+function getFilteredEmployees() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const filtered = state.employees.filter(emp => {
+        if (state.statusFilter !== "ALL" && emp.status !== state.statusFilter) return false;
+        if (state.departmentFilter !== "ALL" && emp.department !== state.departmentFilter) return false;
+        if (!matchesDateRange(emp.joiningDate, state.dateRange)) return false;
+
+        if (q) {
+            const uid = formatUserId(emp.id).toLowerCase();
+            const fullName = getFullName(emp).toLowerCase();
+            const email = (emp.email || "").toLowerCase();
+            const dept = (emp.department || "").toLowerCase();
+            const job = (emp.designation || "").toLowerCase();
+            return (
+                uid.includes(q) ||
+                fullName.includes(q) ||
+                email.includes(q) ||
+                dept.includes(q) ||
+                job.includes(q)
+            );
+        }
+        return true;
+    });
+
+    const sorted = [...filtered];
+    if (state.sortOrder === "NAME_ASC") {
+        sorted.sort((a, b) => getFullName(a).localeCompare(getFullName(b)));
+    } else if (state.sortOrder === "DATE_DESC") {
+        sorted.sort((a, b) => String(b.joiningDate || "").localeCompare(String(a.joiningDate || "")));
+    } else if (state.sortOrder === "SALARY_DESC") {
+        sorted.sort((a, b) => Number(b.salary || 0) - Number(a.salary || 0));
+    } else {
+        sorted.sort((a, b) => Number(a.id) - Number(b.id));
+    }
+    return sorted;
+}
+
+/* ==================== RENDERING ==================== */
+function renderAll() {
+    renderOverviewCards();
+    renderHiresExitsChart();
+    renderEmployeeTable();
+    renderSecondaryViews();
+}
+
+function renderOverviewCards() {
+    const total = state.employees.length;
+    const active = state.employees.filter(e => e.status === "ACTIVE").length;
+    const inactive = state.employees.filter(e => e.status === "INACTIVE").length;
+    const depts = new Set(state.employees.map(e => e.department).filter(Boolean)).size;
+
+    el.statTotal.textContent = total;
+    el.statActive.textContent = active;
+    el.statInactive.textContent = inactive;
+    el.statDepartments.textContent = depts;
+}
+
+function getAccentBarColor() {
+    if (state.accent === "teal") return "#0d9488";
+    if (state.accent === "purple") return "#6366f1";
+    return "#2cb5a0";
+}
+
+function renderHiresExitsChart() {
+    const canvas = document.getElementById("hiresExitsChart");
+    if (!canvas || typeof window.Chart === "undefined") return;
+
+    const hiresByMonth = new Array(12).fill(0);
+    const exitsByMonth = new Array(12).fill(0);
+
+    state.employees.forEach(emp => {
+        if (!emp.joiningDate) return;
+        const [yearStr, monthStr] = String(emp.joiningDate).split("-");
+        if (state.chartYear !== "ALL" && yearStr !== state.chartYear) return;
+        const monthIdx = Number(monthStr) - 1;
+        if (monthIdx >= 0 && monthIdx < 12) {
+            hiresByMonth[monthIdx] += 1;
+        }
+    });
+
+    el.chartScopeNote.textContent = state.chartYear === "ALL"
+        ? "All Years • MySQL joiningDate (Exits not tracked in API)"
+        : `${state.chartYear} • MySQL joiningDate (Exits not tracked in API)`;
+
+    const ctx = canvas.getContext("2d");
+    const tealColor = getAccentBarColor();
+
+    if (state.chartInstance) {
+        state.chartInstance.destroy();
     }
 
+    state.chartInstance = new window.Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: MONTHS,
+            datasets: [
+                {
+                    label: "New Hires",
+                    data: hiresByMonth,
+                    backgroundColor: tealColor,
+                    hoverBackgroundColor: "#1e9e8c",
+                    borderRadius: { topLeft: 4, topRight: 4 },
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.56
+                },
+                {
+                    label: "Exits",
+                    data: exitsByMonth,
+                    backgroundColor: "#f17171",
+                    hoverBackgroundColor: "#e55c5c",
+                    borderRadius: { topLeft: 4, topRight: 4 },
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.56
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: "#ffffff",
+                    titleColor: "#111827",
+                    bodyColor: "#374151",
+                    borderColor: "#e5e7eb",
+                    borderWidth: 1,
+                    padding: 10,
+                    displayColors: true,
+                    callbacks: {
+                        title: items => {
+                            const m = items[0]?.label || "";
+                            return state.chartYear === "ALL" ? `${m} (All Years)` : `${m} ${state.chartYear}`;
+                        },
+                        label: ctxItem => {
+                            if (ctxItem.dataset.label === "Exits") {
+                                return ` Exits: ${ctxItem.raw} (not tracked in backend)`;
+                            }
+                            return ` New Hires: ${ctxItem.raw}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: {
+                        color: "#6b7280",
+                        font: { size: 11, weight: "500" }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    suggestedMax: Math.max(5, ...hiresByMonth) + 1,
+                    border: { display: false },
+                    grid: {
+                        color: "#f1f3f5"
+                    },
+                    ticks: {
+                        stepSize: 1,
+                        precision: 0,
+                        color: "#9ca3af",
+                        font: { size: 11 }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderEmployeeTable() {
+    if (state.lastError) {
+        el.employeeTableBody.innerHTML = `
+            <tr>
+                <td colspan="9" class="table-state">
+                    Could not load employees from <code>${escapeHtml(API_BASE)}</code>. Ensure Spring Boot is running.
+                </td>
+            </tr>`;
+        el.paginationInfo.textContent = "Showing 0 to 0 of 0 employees";
+        el.paginationControls.innerHTML = "";
+        return;
+    }
+
+    const filtered = getFilteredEmployees();
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+    if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+    const startIdx = (state.currentPage - 1) * state.pageSize;
+    const rows = filtered.slice(startIdx, startIdx + state.pageSize);
+
+    if (!total) {
+        const msg = state.employees.length
+            ? "No employees match the selected filters."
+            : "No employees found in MySQL. Click \"+ New Employee\" to add one.";
+        el.employeeTableBody.innerHTML = `<tr><td colspan="9" class="table-state">${escapeHtml(msg)}</td></tr>`;
+        el.paginationInfo.textContent = "Showing 0 to 0 of 0 employees";
+        el.paginationControls.innerHTML = "";
+        el.selectAllCheckbox.checked = false;
+        return;
+    }
+
+    el.employeeTableBody.innerHTML = rows.map(emp => {
+        const fullName = getFullName(emp);
+        const photoUrl = getEmployeePhoto(emp.email);
+        const avatarGrad = AVATAR_GRADIENTS[hashIndex(emp.email || emp.id, AVATAR_GRADIENTS.length)];
+        const avatarInner = photoUrl
+            ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(fullName)}">`
+            : escapeHtml(getInitials(emp));
+        const checked = state.selectedIds.has(emp.id) ? "checked" : "";
+
+        return `
+            <tr>
+                <td class="col-check">
+                    <input type="checkbox" class="row-checkbox" data-id="${emp.id}" ${checked} aria-label="Select ${escapeHtml(fullName)}">
+                </td>
+                <td class="user-id-cell">${escapeHtml(formatUserId(emp.id))}</td>
+                <td>
+                    <div class="emp-name-wrap">
+                        <div class="emp-avatar" style="background:${avatarGrad}">${avatarInner}</div>
+                        <span class="emp-name-text">${escapeHtml(fullName)}</span>
+                    </div>
+                </td>
+                <td>${escapeHtml(emp.email)}</td>
+                <td><span class="tag-pill ${getDepartmentTagClass(emp.department)}">${escapeHtml(emp.department)}</span></td>
+                <td><span class="tag-pill ${getJobTagClass(emp.designation)}">${escapeHtml(emp.designation)}</span></td>
+                <td>${formatTableDate(emp.joiningDate)}</td>
+                <td>${getStatusBadgeHtml(emp.status)}</td>
+                <td class="col-actions">
+                    <button type="button" class="row-dots-btn" data-dots-id="${emp.id}" aria-label="Actions for ${escapeHtml(fullName)}">
+                        <i class="fa-solid fa-ellipsis"></i>
+                    </button>
+                </td>
+            </tr>`;
+    }).join("");
+
+    const allOnPageSelected = rows.length > 0 && rows.every(r => state.selectedIds.has(r.id));
+    el.selectAllCheckbox.checked = allOnPageSelected;
+
+    if (state.selectedIds.size > 0) {
+        el.bulkSelectionInfo.textContent = `${state.selectedIds.size} selected`;
+        el.bulkSelectionInfo.classList.remove("hidden");
+    } else {
+        el.bulkSelectionInfo.classList.add("hidden");
+    }
+
+    const from = startIdx + 1;
+    const to = Math.min(startIdx + rows.length, total);
+    el.paginationInfo.textContent = `Showing ${from} to ${to} of ${total} employee${total === 1 ? "" : "s"}`;
+
+    renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+    const cur = state.currentPage;
+    const pages = [];
+    if (totalPages <= 5) {
+        for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+    } else {
+        pages.push(1);
+        if (cur > 3) pages.push("...");
+        for (let i = Math.max(2, cur - 1); i <= Math.min(totalPages - 1, cur + 1); i += 1) {
+            pages.push(i);
+        }
+        if (cur < totalPages - 2) pages.push("...");
+        pages.push(totalPages);
+    }
+
+    el.paginationControls.innerHTML = `
+        <button type="button" class="page-btn" data-page="${cur - 1}" ${cur <= 1 ? "disabled" : ""} aria-label="Previous">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        ${pages.map(p => p === "..."
+            ? `<span class="pagination-info">…</span>`
+            : `<button type="button" class="page-btn ${p === cur ? "active" : ""}" data-page="${p}">${p}</button>`
+        ).join("")}
+        <button type="button" class="page-btn" data-page="${cur + 1}" ${cur >= totalPages ? "disabled" : ""} aria-label="Next">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>`;
+}
+
+function renderSecondaryViews() {
+    const total = state.employees.length;
+    const active = state.employees.filter(e => e.status === "ACTIVE").length;
+    const totalPayroll = state.employees.reduce((s, e) => s + Number(e.salary || 0), 0);
+    const avgSalary = total ? totalPayroll / total : 0;
+
+    el.dashboardSummaryGrid.innerHTML = `
+        <article class="surface-card module-card">
+            <h3>Workforce Total</h3>
+            <strong class="stat-value">${total}</strong>
+            <p class="muted-text">${active} active • ${total - active} inactive in MySQL</p>
+        </article>
+        <article class="surface-card module-card">
+            <h3>Annual Payroll</h3>
+            <strong class="stat-value">${formatCurrency(totalPayroll)}</strong>
+            <p class="muted-text">Average salary: ${formatCurrency(avgSalary)}</p>
+        </article>
+        <article class="surface-card module-card">
+            <h3>API Endpoint</h3>
+            <p class="muted-text"><code>${escapeHtml(API_BASE)}</code></p>
+            <p class="muted-text">${state.lastError ? "Status: Offline" : "Status: Connected to Spring Boot"}</p>
+        </article>`;
+
+    el.payrollContent.innerHTML = `
+        <h3>Salary Distribution (Live MySQL Data)</h3>
+        <div class="kv-row"><span>Total Annual Compensation</span><strong>${formatCurrency(totalPayroll)}</strong></div>
+        <div class="kv-row"><span>Average Annual Salary</span><strong>${formatCurrency(avgSalary)}</strong></div>
+        <div class="kv-row"><span>Employees Covered</span><strong>${total}</strong></div>
+        <p class="muted-text">Payroll run scheduling and payslip PDF generation require additional backend endpoints.</p>`;
+
+    const notifCount = state.lastError ? 1 : (total > 0 ? 1 : 0);
+    el.sidebarNotifCount.textContent = String(notifCount);
+    el.sidebarNotifCount.classList.toggle("hidden", notifCount === 0);
+
+    el.notificationsContent.innerHTML = state.lastError
+        ? `<h3>Connection Alert</h3><p class="muted-text">${escapeHtml(state.lastError)}</p>`
+        : `<h3>System Synced</h3><p class="muted-text">Loaded ${total} employee record(s) from MySQL via <code>${escapeHtml(API_BASE)}/employees</code>.</p>`;
+}
+
+/* ==================== NAVIGATION ==================== */
+function switchView(viewName) {
+    state.currentView = viewName;
+    closePopovers();
     closeMobileSidebar();
+
+    const titles = {
+        employees: ["Employees", "fa-solid fa-users"],
+        dashboard: ["Dashboard", "fa-solid fa-table-cells-large"],
+        notifications: ["Notifications", "fa-regular fa-bell"],
+        payroll: ["Payroll", "fa-solid fa-money-check-dollar"],
+        settings: ["Settings", "fa-solid fa-gear"]
+    };
+
+    const meta = titles[viewName] || [MODULE_DESCRIPTIONS[viewName]?.title || "Module", "fa-regular fa-folder"];
+    el.topbarTitle.textContent = meta[0];
+    el.topbarIcon.className = `${meta[1]} topbar-page-icon`;
+
+    document.querySelectorAll(".view-section").forEach(sec => sec.classList.add("hidden"));
+
+    if (["employees", "dashboard", "notifications", "payroll", "settings"].includes(viewName)) {
+        document.getElementById(`view-${viewName}`).classList.remove("hidden");
+        if (viewName === "settings") {
+            el.settingsApiUrl.textContent = API_BASE;
+            checkApiHealth();
+        }
+        if (viewName === "employees") {
+            renderHiresExitsChart();
+        }
+    } else {
+        const mod = MODULE_DESCRIPTIONS[viewName] || { title: "Module", desc: "Not configured on backend." };
+        el.moduleViewTitle.textContent = mod.title;
+        el.moduleViewBody.innerHTML = `
+            <h3>${escapeHtml(mod.title)}</h3>
+            <p class="muted-text">${escapeHtml(mod.desc)}</p>`;
+        document.getElementById("view-module").classList.remove("hidden");
+    }
+
+    el.navItems.forEach(item => {
+        const isActive = item.dataset.view === viewName;
+        item.classList.toggle("active", isActive);
+        if (isActive) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+    });
 }
 
 function openMobileSidebar() {
@@ -393,855 +833,234 @@ function closeMobileSidebar() {
     el.sidebarBackdrop.classList.add("hidden");
 }
 
-/* ==================== DYNAMIC OPTIONS & FILTERING ==================== */
-function ensureOptionExists(selectEl, value) {
-    if (!value) return;
-    const exists = Array.from(selectEl.options).some(opt => opt.value === value);
-    if (!exists) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = value;
-        const customOpt = selectEl.querySelector('option[value="__CUSTOM__"]');
-        if (customOpt) {
-            selectEl.insertBefore(option, customOpt);
-        } else {
-            selectEl.appendChild(option);
-        }
-    }
+function closePopovers() {
+    el.editLayoutMenu.classList.add("hidden");
+    el.joinedDateMenu.classList.add("hidden");
+    el.moreFiltersMenu.classList.add("hidden");
+    el.rowActionMenu.classList.add("hidden");
+    el.editLayoutBtn.setAttribute("aria-expanded", "false");
+    el.joinedDateFilterBtn.setAttribute("aria-expanded", "false");
+    el.moreFiltersBtn.setAttribute("aria-expanded", "false");
 }
 
-function syncDynamicSelectOptions() {
-    const departments = new Set();
-    const designations = new Set();
+/* ==================== ADD / EDIT / VIEW / DELETE ==================== */
+function openEmployeeModal(employee = null) {
+    el.employeeForm.reset();
+    el.employeeFormError.classList.add("hidden");
+    el.empJoinedDate.max = getTodayIso();
 
-    state.employees.forEach(emp => {
-        if (emp.department) departments.add(emp.department);
-        if (emp.designation) designations.add(emp.designation);
-    });
+    if (employee) {
+        el.empIdInput.value = employee.id;
+        el.employeeModalTitle.textContent = "Edit Employee";
+        el.employeeModalSubtitle.textContent = `Updating ${formatUserId(employee.id)} in MySQL.`;
+        el.saveEmployeeBtn.textContent = "Update Employee";
 
-    const currentDeptFilter = el.departmentFilter.value || "ALL";
-    const sortedDepts = Array.from(departments).sort((a, b) => a.localeCompare(b));
-    el.departmentFilter.innerHTML = `<option value="ALL">All Departments</option>` +
-        sortedDepts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
-    el.departmentFilter.value = sortedDepts.includes(currentDeptFilter) ? currentDeptFilter : "ALL";
-    state.departmentFilter = el.departmentFilter.value;
+        el.empFullName.value = getFullName(employee);
+        el.empEmail.value = employee.email || "";
+        el.empPhone.value = employee.phone || "";
+        el.empDepartment.value = employee.department || "";
+        el.empJobTitle.value = employee.designation || "";
+        el.empSalary.value = employee.salary ?? "";
+        el.empJoinedDate.value = employee.joiningDate || getTodayIso();
+        el.empStatus.value = employee.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
 
-    sortedDepts.forEach(d => {
-        ensureOptionExists(el.addDepartment, d);
-        ensureOptionExists(el.editDepartment, d);
-    });
-
-    designations.forEach(des => {
-        ensureOptionExists(el.addDesignation, des);
-        ensureOptionExists(el.editDesignation, des);
-    });
-}
-
-function getFilteredEmployees() {
-    const query = state.searchQuery.trim().toLowerCase();
-    return state.employees.filter(emp => {
-        if (state.departmentFilter !== "ALL" && emp.department !== state.departmentFilter) {
-            return false;
-        }
-        if (state.statusFilter !== "ALL" && emp.status !== state.statusFilter) {
-            return false;
-        }
-        if (query) {
-            const fullName = getFullName(emp).toLowerCase();
-            const email = (emp.email || "").toLowerCase();
-            const dept = (emp.department || "").toLowerCase();
-            const desig = (emp.designation || "").toLowerCase();
-            return (
-                fullName.includes(query) ||
-                email.includes(query) ||
-                dept.includes(query) ||
-                desig.includes(query)
-            );
-        }
-        return true;
-    });
-}
-
-/* ==================== RENDERING: ALL VIEWS ==================== */
-function renderAllViews() {
-    renderDashboardStats();
-    renderDashboardCharts();
-    renderEmployeeTable();
-    renderDepartmentsPage();
-    renderAnalytics();
-}
-
-function renderDashboardStats() {
-    const total = state.employees.length;
-    const active = state.employees.filter(e => e.status === "ACTIVE").length;
-    const onLeave = state.employees.filter(e => e.status === "ON_LEAVE").length;
-    const inactive = state.employees.filter(e => e.status === "INACTIVE").length;
-    const departments = new Set(state.employees.map(e => e.department).filter(Boolean)).size;
-    const activePct = total ? Math.round((active / total) * 100) : 0;
-
-    el.statTotal.textContent = total;
-    el.statTotalTrend.innerHTML = `<i class="fa-solid fa-database"></i> ${total === 1 ? "1 MySQL record" : `${total} MySQL records`}`;
-
-    el.statActive.textContent = active;
-    el.statActiveTrend.innerHTML = `<i class="fa-solid fa-arrow-up"></i> ${activePct}% of workforce`;
-
-    el.statOnLeave.textContent = onLeave;
-    el.statOnLeaveTrend.innerHTML = `<i class="fa-solid fa-user-clock"></i> ${inactive} inactive in directory`;
-
-    el.statDepartments.textContent = departments;
-    el.statDepartmentsTrend.innerHTML = `<i class="fa-solid fa-sitemap"></i> Active teams`;
-
-    el.donutCenterTotal.textContent = total;
-}
-
-function getDepartmentBreakdown() {
-    const counts = new Map();
-    state.employees.forEach(emp => {
-        const dept = emp.department || "Unassigned";
-        counts.set(dept, (counts.get(dept) || 0) + 1);
-    });
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-}
-
-function renderDashboardCharts() {
-    const breakdown = getDepartmentBreakdown();
-    const total = state.employees.length;
-
-    // Legend
-    if (!breakdown.length) {
-        el.overviewLegend.innerHTML = `<li class="legend-empty">No employee data available yet.</li>`;
+        const photo = getEmployeePhoto(employee.email);
+        setModalPhotoPreview(photo);
     } else {
-        el.overviewLegend.innerHTML = breakdown.map(([dept, count], idx) => {
-            const pct = total ? Math.round((count / total) * 100) : 0;
-            const color = CHART_PALETTE[idx % CHART_PALETTE.length];
-            return `
-                <li class="legend-item">
-                    <span class="legend-left">
-                        <span class="legend-dot" style="background:${color}"></span>
-                        <span title="${escapeHtml(dept)}">${escapeHtml(dept)}</span>
-                    </span>
-                    <span class="legend-pct">${pct}%</span>
-                </li>`;
-        }).join("");
+        el.empIdInput.value = "";
+        el.employeeModalTitle.textContent = "Add New Employee";
+        el.employeeModalSubtitle.textContent = "Save employee record to MySQL via Spring Boot API.";
+        el.saveEmployeeBtn.textContent = "Save Employee";
+        el.empJoinedDate.value = getTodayIso();
+        el.empStatus.value = "ACTIVE";
+        setModalPhotoPreview(null);
     }
 
-    if (typeof window.Chart === "undefined") return;
-
-    const labels = breakdown.length ? breakdown.map(([d]) => d) : ["No Data"];
-    const values = breakdown.length ? breakdown.map(([, c]) => c) : [1];
-    const colors = breakdown.length
-        ? breakdown.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length])
-        : ["#e2e8f0"];
-
-    const donutCtx = document.getElementById("overviewDonutChart")?.getContext("2d");
-    if (donutCtx) {
-        if (state.charts.overviewDonut) state.charts.overviewDonut.destroy();
-        state.charts.overviewDonut = new window.Chart(donutCtx, {
-            type: "doughnut",
-            data: {
-                labels,
-                datasets: [{
-                    data: values,
-                    backgroundColor: colors,
-                    borderWidth: 2,
-                    borderColor: "#ffffff",
-                    hoverOffset: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: "66%",
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        enabled: breakdown.length > 0,
-                        callbacks: {
-                            label: ctx => {
-                                const val = ctx.raw || 0;
-                                const pct = total ? Math.round((val / total) * 100) : 0;
-                                return ` ${ctx.label}: ${val} (${pct}%)`;
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const barCtx = document.getElementById("departmentBarChart")?.getContext("2d");
-    if (barCtx) {
-        if (state.charts.departmentBar) state.charts.departmentBar.destroy();
-        state.charts.departmentBar = new window.Chart(barCtx, {
-            type: "bar",
-            data: {
-                labels: breakdown.map(([d]) => d),
-                datasets: [{
-                    label: "Employees",
-                    data: breakdown.map(([, c]) => c),
-                    backgroundColor: "#3b82f6",
-                    hoverBackgroundColor: "#2563eb",
-                    borderRadius: 6,
-                    barThickness: 28,
-                    maxBarThickness: 36
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: "#475569", font: { size: 11, weight: "600" } }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            stepSize: 1,
-                            precision: 0,
-                            color: "#64748b",
-                            font: { size: 11 }
-                        },
-                        grid: { color: "#f1f5f9" }
-                    }
-                }
-            }
-        });
-    }
+    el.employeeModal.classList.remove("hidden");
+    el.empFullName.focus();
 }
 
-function getStatusBadge(status) {
-    if (status === "ACTIVE") {
-        return `<span class="status-pill status-active">Active</span>`;
-    }
-    if (status === "ON_LEAVE") {
-        return `<span class="status-pill status-leave">On Leave</span>`;
-    }
-    return `<span class="status-pill status-inactive">Inactive</span>`;
+function closeEmployeeModal() {
+    el.employeeModal.classList.add("hidden");
 }
 
-function renderEmployeeTable() {
-    if (state.lastError) {
-        el.employeeTableBody.innerHTML = `
-            <tr>
-                <td colspan="7" class="table-state">
-                    Could not load employees from <code>${escapeHtml(API_BASE)}</code>. Ensure the Spring Boot server is running.
-                </td>
-            </tr>`;
-        el.paginationSummary.textContent = "Showing 0 to 0 of 0 employees";
-        el.paginationControls.innerHTML = "";
-        return;
-    }
-
-    const filtered = getFilteredEmployees();
-    const totalFiltered = filtered.length;
-    const totalPages = Math.max(1, Math.ceil(totalFiltered / state.pageSize));
-    if (state.currentPage > totalPages) state.currentPage = totalPages;
-
-    const startIdx = (state.currentPage - 1) * state.pageSize;
-    const pageRows = filtered.slice(startIdx, startIdx + state.pageSize);
-
-    if (!totalFiltered) {
-        const msg = state.employees.length
-            ? "No employees match your current search or filters."
-            : "No employees found in MySQL. Click \"+ Add Employee\" to create one.";
-        el.employeeTableBody.innerHTML = `<tr><td colspan="7" class="table-state">${escapeHtml(msg)}</td></tr>`;
-        el.paginationSummary.textContent = "Showing 0 to 0 of 0 employees";
-        el.paginationControls.innerHTML = "";
-        return;
-    }
-
-    el.employeeTableBody.innerHTML = pageRows.map((emp, idx) => {
-        const rowNum = startIdx + idx + 1;
-        const fullName = getFullName(emp);
-        const initials = getInitials(emp);
-        const photoUrl = getEmployeePhoto(emp.email);
-        const avatarHtml = photoUrl
-            ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(fullName)}">`
-            : escapeHtml(initials);
-
-        return `
-            <tr>
-                <td class="col-index">${rowNum}</td>
-                <td>
-                    <div class="emp-name-cell">
-                        <div class="emp-avatar" style="background:${getAvatarGradient(emp.email || emp.id)}">
-                            ${avatarHtml}
-                        </div>
-                        <span class="emp-full-name">${escapeHtml(fullName)}</span>
-                    </div>
-                </td>
-                <td>${escapeHtml(emp.email)}</td>
-                <td>${escapeHtml(emp.department)}</td>
-                <td>${escapeHtml(emp.designation)}</td>
-                <td>${getStatusBadge(emp.status)}</td>
-                <td>
-                    <div class="action-icons">
-                        <button type="button" class="row-icon-btn view" data-action="view" data-id="${emp.id}" title="View details" aria-label="View ${escapeHtml(fullName)}">
-                            <i class="fa-regular fa-eye"></i>
-                        </button>
-                        <button type="button" class="row-icon-btn edit" data-action="edit" data-id="${emp.id}" title="Edit employee" aria-label="Edit ${escapeHtml(fullName)}">
-                            <i class="fa-regular fa-pen-to-square"></i>
-                        </button>
-                        <button type="button" class="row-icon-btn delete" data-action="delete" data-id="${emp.id}" title="Delete employee" aria-label="Delete ${escapeHtml(fullName)}">
-                            <i class="fa-regular fa-trash-can"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>`;
-    }).join("");
-
-    const from = startIdx + 1;
-    const to = Math.min(startIdx + pageRows.length, totalFiltered);
-    el.paginationSummary.textContent = `Showing ${from} to ${to} of ${totalFiltered} employee${totalFiltered === 1 ? "" : "s"}`;
-
-    renderPagination(totalPages);
-}
-
-function renderPagination(totalPages) {
-    const pages = [];
-    const current = state.currentPage;
-
-    if (totalPages <= 5) {
-        for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+function setModalPhotoPreview(dataUrl) {
+    state.modalPhotoDataUrl = dataUrl || null;
+    if (dataUrl) {
+        el.modalPhotoPreview.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="Profile preview">`;
+        el.removePhotoBtn.classList.remove("hidden");
     } else {
-        pages.push(1);
-        if (current > 3) pages.push("...");
-        const start = Math.max(2, current - 1);
-        const end = Math.min(totalPages - 1, current + 1);
-        for (let i = start; i <= end; i += 1) pages.push(i);
-        if (current < totalPages - 2) pages.push("...");
-        pages.push(totalPages);
-    }
-
-    const prevDisabled = current <= 1 ? "disabled" : "";
-    const nextDisabled = current >= totalPages ? "disabled" : "";
-
-    el.paginationControls.innerHTML = `
-        <button type="button" class="page-btn" data-page="${current - 1}" ${prevDisabled} aria-label="Previous page">
-            <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        ${pages.map(p => p === "..."
-            ? `<span class="page-ellipsis">…</span>`
-            : `<button type="button" class="page-btn ${p === current ? "active" : ""}" data-page="${p}">${p}</button>`
-        ).join("")}
-        <button type="button" class="page-btn" data-page="${current + 1}" ${nextDisabled} aria-label="Next page">
-            <i class="fa-solid fa-chevron-right"></i>
-        </button>`;
-}
-
-function renderDepartmentsPage() {
-    if (!state.employees.length) {
-        el.departmentsGrid.innerHTML = `<div class="card empty-card">No department records found. Add employees to populate departments.</div>`;
-        return;
-    }
-
-    const deptMap = new Map();
-    state.employees.forEach(emp => {
-        const key = emp.department || "Unassigned";
-        if (!deptMap.has(key)) deptMap.set(key, []);
-        deptMap.get(key).push(emp);
-    });
-
-    const cards = Array.from(deptMap.entries())
-        .sort((a, b) => b[1].length - a[1].length)
-        .map(([dept, members]) => {
-            const activeCount = members.filter(m => m.status === "ACTIVE").length;
-            const totalPayroll = members.reduce((sum, m) => sum + Number(m.salary || 0), 0);
-            const avgSalary = members.length ? totalPayroll / members.length : 0;
-
-            return `
-                <article class="card dept-card">
-                    <div class="dept-card-top">
-                        <h3>${escapeHtml(dept)}</h3>
-                        <span class="dept-count-pill">${members.length} ${members.length === 1 ? "Member" : "Members"}</span>
-                    </div>
-                    <div class="dept-stats">
-                        <div>
-                            <span>Active</span>
-                            <strong>${activeCount} / ${members.length}</strong>
-                        </div>
-                        <div>
-                            <span>Avg Salary</span>
-                            <strong>${formatINR(avgSalary)}</strong>
-                        </div>
-                        <div>
-                            <span>Payroll</span>
-                            <strong>${formatINR(totalPayroll)}</strong>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-outline btn-sm dept-jump-btn" data-dept="${escapeHtml(dept)}">
-                        View Team <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                </article>`;
-        });
-
-    el.departmentsGrid.innerHTML = cards.join("");
-}
-
-function renderAnalytics() {
-    const total = state.employees.length;
-    const active = state.employees.filter(e => e.status === "ACTIVE").length;
-    const totalPayroll = state.employees.reduce((sum, e) => sum + Number(e.salary || 0), 0);
-    const avgSalary = total ? totalPayroll / total : 0;
-    const activeRate = total ? Math.round((active / total) * 100) : 0;
-
-    const breakdown = getDepartmentBreakdown();
-    const topDept = breakdown.length ? `${breakdown[0][0]} (${breakdown[0][1]})` : "—";
-
-    el.kpiTotalPayroll.textContent = formatINR(totalPayroll);
-    el.kpiAvgSalary.textContent = formatINR(avgSalary);
-    el.kpiActiveRate.textContent = `${activeRate}%`;
-    el.kpiTopDept.textContent = topDept;
-
-    if (typeof window.Chart === "undefined") return;
-
-    const deptPayroll = new Map();
-    state.employees.forEach(emp => {
-        const dept = emp.department || "Unassigned";
-        deptPayroll.set(dept, (deptPayroll.get(dept) || 0) + Number(emp.salary || 0));
-    });
-    const sortedPayroll = Array.from(deptPayroll.entries()).sort((a, b) => b[1] - a[1]);
-
-    const salaryCtx = document.getElementById("salaryBarChart")?.getContext("2d");
-    if (salaryCtx) {
-        if (state.charts.salaryBar) state.charts.salaryBar.destroy();
-        state.charts.salaryBar = new window.Chart(salaryCtx, {
-            type: "bar",
-            data: {
-                labels: sortedPayroll.map(([d]) => d),
-                datasets: [{
-                    label: "Total Payroll (INR)",
-                    data: sortedPayroll.map(([, val]) => val),
-                    backgroundColor: "#2563eb",
-                    borderRadius: 6,
-                    maxBarThickness: 38
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { grid: { display: false } },
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: "#f1f5f9" },
-                        ticks: {
-                            callback: value => formatINR(value)
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const inactive = state.employees.filter(e => e.status === "INACTIVE").length;
-    const onLeave = state.employees.filter(e => e.status === "ON_LEAVE").length;
-    const statusCtx = document.getElementById("statusDonutChart")?.getContext("2d");
-    if (statusCtx) {
-        if (state.charts.statusDonut) state.charts.statusDonut.destroy();
-        state.charts.statusDonut = new window.Chart(statusCtx, {
-            type: "doughnut",
-            data: {
-                labels: ["Active", "Inactive", "On Leave"],
-                datasets: [{
-                    data: total ? [active, inactive, onLeave] : [1, 0, 0],
-                    backgroundColor: total ? ["#16a34a", "#94a3b8", "#f59e0b"] : ["#e2e8f0"],
-                    borderWidth: 2,
-                    borderColor: "#ffffff"
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: "62%",
-                plugins: {
-                    legend: { position: "bottom" }
-                }
-            }
-        });
+        el.modalPhotoPreview.innerHTML = `<i class="fa-regular fa-user"></i>`;
+        el.removePhotoBtn.classList.add("hidden");
+        el.empPhotoInput.value = "";
     }
 }
 
-function updateNotifications() {
-    const items = [];
-    if (state.lastError) {
-        items.push(`<strong>API Offline:</strong> ${escapeHtml(state.lastError)}`);
-        el.notifBadge.classList.remove("hidden");
-    } else {
-        items.push(`<strong>API Connected:</strong> ${state.employees.length} employee record(s) synced with MySQL.`);
-        const activeCount = state.employees.filter(e => e.status === "ACTIVE").length;
-        const inactiveCount = state.employees.length - activeCount;
-        items.push(`<strong>Team Status:</strong> ${activeCount} active, ${inactiveCount} inactive.`);
-        el.notifBadge.classList.toggle("hidden", state.employees.length === 0);
+function validateEmployeeForm() {
+    const fullName = el.empFullName.value.trim().replace(/\s+/g, " ");
+    const nameParts = fullName.split(" ").filter(Boolean);
+    if (nameParts.length < 2) {
+        return { error: "Please enter full name with first and last name (e.g. Priya Sharma)." };
     }
-    el.notifCountLabel.textContent = `${items.length}`;
-    el.notificationList.innerHTML = items.map(html => `<div class="notif-item">${html}</div>`).join("");
-}
-
-/* ==================== FORM VALIDATION & PAYLOAD ==================== */
-function splitFullName(fullName) {
-    const cleaned = String(fullName || "").trim().replace(/\s+/g, " ");
-    const parts = cleaned.split(" ").filter(Boolean);
-    if (parts.length < 2) {
-        return { error: "Please enter full name including first and last name (e.g. Priya Sharma)." };
-    }
-    const firstName = parts[0];
-    const lastName = parts.slice(1).join(" ");
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ");
     if (firstName.length > 60 || lastName.length > 60) {
-        return { error: "First name and last name must each be 60 characters or fewer." };
-    }
-    return { firstName, lastName };
-}
-
-function resolveDesignation(selectEl, customInputEl) {
-    if (selectEl.value === "__CUSTOM__") {
-        return customInputEl.value.trim();
-    }
-    return selectEl.value.trim();
-}
-
-function validateAndBuildPayload({
-    fullName,
-    department,
-    email,
-    designation,
-    phone,
-    salary,
-    joiningDate,
-    status,
-    requirePhone
-}) {
-    const nameResult = splitFullName(fullName);
-    if (nameResult.error) return { error: nameResult.error };
-
-    if (!department) return { error: "Please select a department." };
-
-    const trimmedEmail = String(email || "").trim();
-    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail) || trimmedEmail.length > 120) {
-        return { error: "Please enter a valid email address (up to 120 characters)." };
+        return { error: "First and last name must each be 60 characters or fewer." };
     }
 
-    if (!designation || designation.length > 80) {
-        return { error: "Please select or enter a valid designation (up to 80 characters)." };
+    const email = el.empEmail.value.trim();
+    if (!email || !EMAIL_REGEX.test(email) || email.length > 120) {
+        return { error: "Please enter a valid email address." };
     }
 
-    const trimmedPhone = String(phone || "").trim();
-    if (requirePhone && !trimmedPhone) {
-        return { error: "Please enter a phone number." };
-    }
-    if (trimmedPhone && !PHONE_REGEX.test(trimmedPhone)) {
+    const phone = el.empPhone.value.trim();
+    if (phone && !PHONE_REGEX.test(phone)) {
         return { error: "Phone number must be 7–20 characters using digits, spaces, +, -, (, or )." };
     }
 
-    const numSalary = Number(salary);
-    if (!Number.isFinite(numSalary) || numSalary <= 0) {
-        return { error: "Salary must be a number greater than zero." };
+    const department = el.empDepartment.value.trim();
+    if (!department) return { error: "Please select a department." };
+
+    const designation = el.empJobTitle.value.trim();
+    if (!designation || designation.length > 80) {
+        return { error: "Please enter a valid job title (up to 80 characters)." };
     }
 
-    if (!joiningDate) {
-        return { error: "Please select a date of joining." };
+    const salary = Number(el.empSalary.value);
+    if (!Number.isFinite(salary) || salary <= 0) {
+        return { error: "Salary must be greater than zero." };
     }
+
+    const joiningDate = el.empJoinedDate.value;
+    if (!joiningDate) return { error: "Please select a joined date." };
     if (joiningDate > getTodayIso()) {
-        return { error: "Date of joining cannot be in the future." };
+        return { error: "Joined date cannot be in the future." };
     }
 
+    const status = el.empStatus.value;
     if (status !== "ACTIVE" && status !== "INACTIVE") {
         return { error: "Status must be Active or Inactive." };
     }
 
     return {
         payload: {
-            firstName: nameResult.firstName,
-            lastName: nameResult.lastName,
-            email: trimmedEmail,
-            phone: trimmedPhone || null,
+            firstName,
+            lastName,
+            email,
+            phone: phone || null,
             department,
             designation,
-            salary: Number(numSalary.toFixed(2)),
+            salary: Number(salary.toFixed(2)),
             joiningDate,
             status
         }
     };
 }
 
-function handlePhotoFileSelection(file, onSuccess, onError) {
-    if (!file) return;
-    if (!["image/jpeg", "image/png"].includes(file.type)) {
-        onError("Please select a JPG or PNG image.");
-        return;
-    }
-    if (file.size > MAX_PHOTO_BYTES) {
-        onError("Image size must be 2MB or smaller.");
-        return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => onSuccess(reader.result);
-    reader.onerror = () => onError("Failed to read the selected image.");
-    reader.readAsDataURL(file);
-}
-
-/* ==================== ADD EMPLOYEE PAGE ==================== */
-function resetAddForm() {
-    el.addEmployeeForm.reset();
-    el.addJoiningDate.max = getTodayIso();
-    el.addJoiningDate.value = getTodayIso();
-    el.addStatus.value = "ACTIVE";
-    updateStatusDot(el.addStatus, el.addStatusDot);
-    el.addCustomDesignation.classList.add("hidden");
-    el.addFormAlert.classList.add("hidden");
-    clearAddPhotoPreview();
-}
-
-function clearAddPhotoPreview() {
-    state.addPhotoDataUrl = null;
-    el.addPhotoInput.value = "";
-    el.addPhotoPreview.classList.remove("has-image");
-    el.addPhotoPreview.innerHTML = `<i class="fa-solid fa-camera"></i>`;
-    el.addRemovePhotoBtn.classList.add("hidden");
-    el.addPhotoLocalNote.classList.add("hidden");
-}
-
-function setAddPhotoPreview(dataUrl) {
-    state.addPhotoDataUrl = dataUrl;
-    el.addPhotoPreview.classList.add("has-image");
-    el.addPhotoPreview.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="Employee photo preview">`;
-    el.addRemovePhotoBtn.classList.remove("hidden");
-    el.addPhotoLocalNote.classList.remove("hidden");
-}
-
-function showAddFormAlert(message, type = "error") {
-    el.addFormAlert.textContent = message;
-    el.addFormAlert.className = `form-alert ${type}`;
-}
-
-async function handleAddEmployeeSubmit(event) {
+async function handleEmployeeFormSubmit(event) {
     event.preventDefault();
-    el.addFormAlert.classList.add("hidden");
+    el.employeeFormError.classList.add("hidden");
 
-    const validation = validateAndBuildPayload({
-        fullName: el.addFullName.value,
-        department: el.addDepartment.value,
-        email: el.addEmail.value,
-        designation: resolveDesignation(el.addDesignation, el.addCustomDesignation),
-        phone: el.addPhone.value,
-        salary: el.addSalary.value,
-        joiningDate: el.addJoiningDate.value,
-        status: el.addStatus.value,
-        requirePhone: true
-    });
-
+    const validation = validateEmployeeForm();
     if (validation.error) {
-        showAddFormAlert(validation.error, "error");
+        el.employeeFormError.textContent = validation.error;
+        el.employeeFormError.classList.remove("hidden");
         return;
     }
+
+    const id = el.empIdInput.value ? Number(el.empIdInput.value) : null;
+    const prevEmp = id ? state.employees.find(e => e.id === id) : null;
+    const method = id ? "PUT" : "POST";
+    const path = id ? `/employees/${id}` : "/employees";
 
     el.saveEmployeeBtn.disabled = true;
-    const prevHtml = el.saveEmployeeBtn.innerHTML;
-    el.saveEmployeeBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving…`;
+    const prevText = el.saveEmployeeBtn.textContent;
+    el.saveEmployeeBtn.textContent = "Saving…";
 
     try {
-        const created = await apiRequest("/employees", {
-            method: "POST",
+        const saved = await apiRequest(path, {
+            method,
             body: JSON.stringify(validation.payload)
         });
 
-        if (state.addPhotoDataUrl) {
-            saveEmployeePhoto(created.email || validation.payload.email, state.addPhotoDataUrl);
+        const savedEmail = saved.email || validation.payload.email;
+        if (state.modalPhotoDataUrl) {
+            saveEmployeePhoto(savedEmail, state.modalPhotoDataUrl);
+            if (prevEmp && prevEmp.email && prevEmp.email.toLowerCase() !== savedEmail.toLowerCase()) {
+                saveEmployeePhoto(prevEmp.email, null);
+            }
+        } else if (id && prevEmp) {
+            saveEmployeePhoto(prevEmp.email, null);
         }
 
-        showToast("Employee added successfully!", "success");
+        closeEmployeeModal();
+        showToast(id ? "Employee updated successfully." : "Employee added successfully.", "success");
         await loadEmployees();
-        setView("employees");
     } catch (error) {
-        showAddFormAlert(error.message, "error");
+        el.employeeFormError.textContent = error.message;
+        el.employeeFormError.classList.remove("hidden");
     } finally {
         el.saveEmployeeBtn.disabled = false;
-        el.saveEmployeeBtn.innerHTML = prevHtml;
+        el.saveEmployeeBtn.textContent = prevText;
     }
 }
 
-/* ==================== EDIT EMPLOYEE MODAL ==================== */
-function openEditModal(employee) {
-    el.editForm.reset();
-    el.editFormError.classList.add("hidden");
-    el.editJoiningDate.max = getTodayIso();
-
-    el.editEmployeeId.value = employee.id;
-    el.editFullName.value = getFullName(employee);
-    el.editEmail.value = employee.email || "";
-    el.editPhone.value = employee.phone || "";
-    el.editSalary.value = employee.salary ?? "";
-    el.editJoiningDate.value = employee.joiningDate || getTodayIso();
-
-    ensureOptionExists(el.editDepartment, employee.department);
-    el.editDepartment.value = employee.department || "";
-
-    ensureOptionExists(el.editDesignation, employee.designation);
-    el.editDesignation.value = employee.designation || "";
-    el.editCustomDesignation.classList.add("hidden");
-    el.editCustomDesignation.value = "";
-
-    el.editStatus.value = employee.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
-    updateStatusDot(el.editStatus, el.editStatusDot);
-
-    const existingPhoto = getEmployeePhoto(employee.email);
-    state.editPhotoDataUrl = existingPhoto;
-    renderEditPhotoPreview(employee, existingPhoto);
-
-    el.editModal.classList.remove("hidden");
-    el.editFullName.focus();
-}
-
-function renderEditPhotoPreview(employee, photoDataUrl) {
-    if (photoDataUrl) {
-        el.editPhotoPreview.innerHTML = `<img src="${escapeHtml(photoDataUrl)}" alt="${escapeHtml(getFullName(employee))}">`;
-    } else {
-        el.editPhotoPreview.innerHTML = `<span>${escapeHtml(getInitials(employee))}</span>`;
-    }
-}
-
-function closeEditModal() {
-    el.editModal.classList.add("hidden");
-}
-
-async function handleEditEmployeeSubmit(event) {
-    event.preventDefault();
-    el.editFormError.classList.add("hidden");
-
-    const id = Number(el.editEmployeeId.value);
-    const originalEmp = state.employees.find(e => e.id === id);
-
-    const validation = validateAndBuildPayload({
-        fullName: el.editFullName.value,
-        department: el.editDepartment.value,
-        email: el.editEmail.value,
-        designation: resolveDesignation(el.editDesignation, el.editCustomDesignation),
-        phone: el.editPhone.value,
-        salary: el.editSalary.value,
-        joiningDate: el.editJoiningDate.value,
-        status: el.editStatus.value,
-        requirePhone: false
-    });
-
-    if (validation.error) {
-        el.editFormError.textContent = validation.error;
-        el.editFormError.className = "form-alert error";
-        return;
-    }
-
-    el.updateEmployeeBtn.disabled = true;
-    const prevText = el.updateEmployeeBtn.textContent;
-    el.updateEmployeeBtn.textContent = "Updating…";
-
-    try {
-        const updated = await apiRequest(`/employees/${id}`, {
-            method: "PUT",
-            body: JSON.stringify(validation.payload)
-        });
-
-        if (state.editPhotoDataUrl) {
-            saveEmployeePhoto(updated.email || validation.payload.email, state.editPhotoDataUrl);
-            if (originalEmp && originalEmp.email && originalEmp.email.toLowerCase() !== validation.payload.email.toLowerCase()) {
-                saveEmployeePhoto(originalEmp.email, null);
-            }
-        }
-
-        closeEditModal();
-        showToast("Employee updated successfully!", "success");
-        await loadEmployees();
-    } catch (error) {
-        el.editFormError.textContent = error.message;
-        el.editFormError.className = "form-alert error";
-    } finally {
-        el.updateEmployeeBtn.disabled = false;
-        el.updateEmployeeBtn.textContent = prevText;
-    }
-}
-
-/* ==================== VIEW & DELETE MODALS ==================== */
-function openViewModal(employee) {
-    state.viewingEmployeeId = employee.id;
-    const fullName = getFullName(employee);
-    const photoUrl = getEmployeePhoto(employee.email);
-    const avatarContent = photoUrl
-        ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(fullName)}">`
-        : escapeHtml(getInitials(employee));
+function openViewModal(emp) {
+    state.viewingId = emp.id;
+    const fullName = getFullName(emp);
+    const photo = getEmployeePhoto(emp.email);
+    const grad = AVATAR_GRADIENTS[hashIndex(emp.email || emp.id, AVATAR_GRADIENTS.length)];
 
     el.viewEmployeeBody.innerHTML = `
-        <div class="view-profile-hero">
-            <div class="view-avatar" style="background:${getAvatarGradient(employee.email || employee.id)}">
-                ${avatarContent}
+        <div class="view-hero">
+            <div class="view-avatar-lg" style="background:${grad}">
+                ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(fullName)}">` : escapeHtml(getInitials(emp))}
             </div>
-            <div class="view-profile-meta">
+            <div>
                 <h3>${escapeHtml(fullName)}</h3>
-                <p>${escapeHtml(employee.designation)} • ${escapeHtml(employee.department)}</p>
-                ${getStatusBadge(employee.status)}
+                ${getStatusBadgeHtml(emp.status)}
             </div>
         </div>
-        <div class="view-details-grid">
-            <div class="detail-box">
-                <span>Employee ID</span>
-                <strong>#${escapeHtml(employee.id)}</strong>
-            </div>
-            <div class="detail-box">
-                <span>Email Address</span>
-                <strong>${escapeHtml(employee.email)}</strong>
-            </div>
-            <div class="detail-box">
-                <span>Phone Number</span>
-                <strong>${escapeHtml(employee.phone || "Not provided")}</strong>
-            </div>
-            <div class="detail-box">
-                <span>Annual Salary</span>
-                <strong>${formatINR(employee.salary)}</strong>
-            </div>
-            <div class="detail-box">
-                <span>Date of Joining</span>
-                <strong>${formatDisplayDate(employee.joiningDate)}</strong>
-            </div>
-            <div class="detail-box">
-                <span>Department</span>
-                <strong>${escapeHtml(employee.department)}</strong>
-            </div>
+        <div class="view-grid">
+            <div class="view-cell"><span>User ID</span><strong>${escapeHtml(formatUserId(emp.id))}</strong></div>
+            <div class="view-cell"><span>Email Address</span><strong>${escapeHtml(emp.email)}</strong></div>
+            <div class="view-cell"><span>Phone Number</span><strong>${escapeHtml(emp.phone || "Not provided")}</strong></div>
+            <div class="view-cell"><span>Department</span><strong>${escapeHtml(emp.department)}</strong></div>
+            <div class="view-cell"><span>Job Title</span><strong>${escapeHtml(emp.designation)}</strong></div>
+            <div class="view-cell"><span>Salary</span><strong>${formatCurrency(emp.salary)}</strong></div>
+            <div class="view-cell"><span>Joined Date</span><strong>${formatTableDate(emp.joiningDate)}</strong></div>
+            <div class="view-cell"><span>Status</span><strong>${escapeHtml(emp.status)}</strong></div>
         </div>`;
-
     el.viewModal.classList.remove("hidden");
 }
 
 function closeViewModal() {
     el.viewModal.classList.add("hidden");
-    state.viewingEmployeeId = null;
+    state.viewingId = null;
 }
 
-function openDeleteModal(employee) {
-    state.pendingDeleteId = employee.id;
-    el.deleteModalText.textContent = `Are you sure you want to delete ${getFullName(employee)} (${employee.email})? This action cannot be undone.`;
+function openDeleteModal(emp) {
+    state.pendingDeleteId = emp.id;
+    el.deleteModalMessage.textContent = `Delete ${getFullName(emp)} (${formatUserId(emp.id)})? This cannot be undone.`;
     el.deleteModal.classList.remove("hidden");
 }
 
 function closeDeleteModal() {
-    state.pendingDeleteId = null;
     el.deleteModal.classList.add("hidden");
+    state.pendingDeleteId = null;
 }
 
 async function confirmDeleteEmployee() {
     const id = state.pendingDeleteId;
     if (!id) return;
+    const emp = state.employees.find(e => e.id === id);
 
-    const targetEmp = state.employees.find(e => e.id === id);
     el.confirmDeleteBtn.disabled = true;
     el.confirmDeleteBtn.textContent = "Deleting…";
-
     try {
         await apiRequest(`/employees/${id}`, { method: "DELETE" });
-        if (targetEmp?.email) {
-            saveEmployeePhoto(targetEmp.email, null);
-        }
+        if (emp?.email) saveEmployeePhoto(emp.email, null);
+        state.selectedIds.delete(id);
         closeDeleteModal();
         showToast("Employee deleted successfully.", "success");
         await loadEmployees();
@@ -1249,38 +1068,94 @@ async function confirmDeleteEmployee() {
         showToast(error.message, "error");
     } finally {
         el.confirmDeleteBtn.disabled = false;
-        el.confirmDeleteBtn.textContent = "Delete Employee";
+        el.confirmDeleteBtn.textContent = "Delete";
     }
 }
 
-function updateStatusDot(selectEl, dotEl) {
-    const isActive = selectEl.value === "ACTIVE";
-    dotEl.classList.toggle("active", isActive);
-    dotEl.classList.toggle("inactive", !isActive);
+/* ==================== CSV EXPORT / IMPORT ==================== */
+function exportFilteredCsv() {
+    const rows = getFilteredEmployees();
+    if (!rows.length) {
+        showToast("No employees to export.", "error");
+        return;
+    }
+    const headers = ["User ID", "First Name", "Last Name", "Email", "Phone", "Department", "Job Title", "Salary", "Joined Date", "Status"];
+    const escapeCsv = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+        headers.join(","),
+        ...rows.map(e => [
+            formatUserId(e.id), e.firstName, e.lastName, e.email, e.phone || "",
+            e.department, e.designation, e.salary, e.joiningDate, e.status
+        ].map(escapeCsv).join(","))
+    ];
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `peopledesk-employees-${getTodayIso()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${rows.length} employee(s) to CSV.`, "success");
 }
 
-/* ==================== EVENT LISTENERS ==================== */
-function initDateBanner() {
-    const now = new Date();
-    el.todayDateText.textContent = now.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-    });
+async function handleCsvImport(file) {
+    if (!file) return;
+    try {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) {
+            showToast("CSV must include a header row and at least one employee row.", "error");
+            return;
+        }
+        const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/['"]/g, ""));
+        let imported = 0;
+        for (let i = 1; i < lines.length; i += 1) {
+            const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+            const row = {};
+            headers.forEach((h, idx) => { row[h] = cols[idx] || ""; });
+            const payload = {
+                firstName: row.firstname || row.first_name || (row.name ? row.name.split(" ")[0] : ""),
+                lastName: row.lastname || row.last_name || (row.name ? row.name.split(" ").slice(1).join(" ") : ""),
+                email: row.email || row["email address"] || "",
+                phone: row.phone || null,
+                department: row.department || "Engineering",
+                designation: row.designation || row["job title"] || "Software Engineer",
+                salary: Number(row.salary || 500000),
+                joiningDate: row.joiningdate || row["joined date"] || getTodayIso(),
+                status: (row.status || "ACTIVE").toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE"
+            };
+            await apiRequest("/employees", { method: "POST", body: JSON.stringify(payload) });
+            imported += 1;
+        }
+        showToast(`Imported ${imported} employee(s).`, "success");
+        await loadEmployees();
+    } catch (error) {
+        showToast(`Import failed: ${error.message}`, "error");
+    } finally {
+        el.csvImportInput.value = "";
+    }
 }
 
-function closeDropdowns() {
-    el.notificationMenu.classList.add("hidden");
-    el.profileMenu.classList.add("hidden");
-    el.notificationBtn.setAttribute("aria-expanded", "false");
-    el.topbarProfileBtn.setAttribute("aria-expanded", "false");
-}
-
+/* ==================== EVENTS ==================== */
 function bindEvents() {
+    el.sidebarApiDomain.textContent = API_BASE.replace(/^https?:\/\//, "");
+
     // Sidebar navigation
-    el.navItems.forEach(item => {
-        item.addEventListener("click", () => setView(item.dataset.view));
+    el.navItems.forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll("[data-jump-view]").forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.jumpView));
+    });
+
+    el.favoritesToggle.addEventListener("click", () => {
+        const expanded = el.favoritesToggle.getAttribute("aria-expanded") === "true";
+        el.favoritesToggle.setAttribute("aria-expanded", String(!expanded));
+        el.favoritesList.classList.toggle("hidden", expanded);
     });
 
     el.mobileMenuBtn.addEventListener("click", () => {
@@ -1288,275 +1163,306 @@ function bindEvents() {
         else openMobileSidebar();
     });
     el.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+    document.getElementById("sidebarProfileBtn").addEventListener("click", () => switchView("settings"));
 
-    // Jump links & card clicks
-    document.querySelectorAll("[data-view-jump]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            closeDropdowns();
-            setView(btn.dataset.viewJump);
-        });
-    });
-
-    document.querySelectorAll("[data-card-nav]").forEach(card => {
-        card.addEventListener("click", () => {
-            const target = card.dataset.cardNav;
-            if (target === "employees-active") {
-                state.statusFilter = "ACTIVE";
-                el.statusFilter.value = "ACTIVE";
-                state.currentPage = 1;
-                renderEmployeeTable();
-                setView("employees");
-            } else if (target === "employees-inactive") {
-                state.statusFilter = "INACTIVE";
-                el.statusFilter.value = "INACTIVE";
-                state.currentPage = 1;
-                renderEmployeeTable();
-                setView("employees");
-            } else {
-                setView(target);
-            }
-        });
-    });
-
-    // Global topbar search syncs with directory search
-    el.globalSearch.addEventListener("input", event => {
-        state.searchQuery = event.target.value;
-        el.directorySearch.value = state.searchQuery;
-        state.currentPage = 1;
-        renderEmployeeTable();
-    });
-
-    el.globalSearch.addEventListener("keydown", event => {
-        if (event.key === "Enter" && state.currentView !== "employees") {
+    // Keyboard shortcut Cmd+K / Ctrl+K for sidebar search
+    document.addEventListener("keydown", event => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
             event.preventDefault();
-            setView("employees");
+            el.sidebarSearch.focus();
+        }
+        if (event.key === "Escape") {
+            closeEmployeeModal();
+            closeViewModal();
+            closeDeleteModal();
+            closePopovers();
+            closeMobileSidebar();
         }
     });
 
-    // Directory search & filters
-    el.directorySearch.addEventListener("input", event => {
-        state.searchQuery = event.target.value;
-        el.globalSearch.value = state.searchQuery;
+    // Search syncing between sidebar & table
+    const syncSearch = val => {
+        state.searchQuery = val;
+        el.sidebarSearch.value = val;
+        el.tableSearch.value = val;
+        state.currentPage = 1;
+        renderEmployeeTable();
+    };
+    el.sidebarSearch.addEventListener("input", e => syncSearch(e.target.value));
+    el.sidebarSearch.addEventListener("keydown", e => {
+        if (e.key === "Enter" && state.currentView !== "employees") {
+            e.preventDefault();
+            switchView("employees");
+        }
+    });
+    el.tableSearch.addEventListener("input", e => syncSearch(e.target.value));
+
+    // Theme & Appearance Controls
+    document.querySelectorAll(".theme-dot").forEach(dot => {
+        dot.addEventListener("click", () => {
+            document.querySelectorAll(".theme-dot").forEach(d => d.classList.remove("active"));
+            dot.classList.add("active");
+            state.accent = dot.dataset.accent;
+            document.body.dataset.accent = state.accent;
+            renderHiresExitsChart();
+        });
+    });
+
+    el.appearanceToggleBtn.addEventListener("click", () => {
+        document.body.classList.toggle("soft-contrast");
+    });
+
+    el.refreshDataBtn.addEventListener("click", () => loadEmployees({ notify: true }));
+    el.retryApiBtn.addEventListener("click", () => loadEmployees({ notify: true }));
+
+    // Edit Layout Popover
+    el.editLayoutBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const isOpen = !el.editLayoutMenu.classList.contains("hidden");
+        closePopovers();
+        if (!isOpen) {
+            el.editLayoutMenu.classList.remove("hidden");
+            el.editLayoutBtn.setAttribute("aria-expanded", "true");
+        }
+    });
+
+    el.toggleOverviewCards.addEventListener("change", e => {
+        el.overviewCardsSection.classList.toggle("hidden", !e.target.checked);
+    });
+    el.toggleChartCard.addEventListener("change", e => {
+        el.hiresChartSection.classList.toggle("hidden", !e.target.checked);
+    });
+    el.toggleCompactMode.addEventListener("change", e => {
+        document.body.classList.toggle("compact-table", e.target.checked);
+    });
+
+    // Overview card quick-filter clicks
+    document.querySelectorAll(".stat-card[data-stat-filter]").forEach(card => {
+        card.addEventListener("click", () => {
+            state.statusFilter = card.dataset.statFilter;
+            el.statusFilterSelect.value = state.statusFilter;
+            state.currentPage = 1;
+            renderEmployeeTable();
+        });
+    });
+    document.getElementById("departmentsCard").addEventListener("click", () => {
+        el.moreFiltersMenu.classList.remove("hidden");
+        el.moreFiltersBtn.setAttribute("aria-expanded", "true");
+    });
+
+    // Chart Year filter
+    el.chartYearSelect.addEventListener("change", e => {
+        state.chartYear = e.target.value;
+        renderHiresExitsChart();
+    });
+
+    // Joined Date filter popover
+    el.joinedDateFilterBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const isOpen = !el.joinedDateMenu.classList.contains("hidden");
+        closePopovers();
+        if (!isOpen) {
+            el.joinedDateMenu.classList.remove("hidden");
+            el.joinedDateFilterBtn.setAttribute("aria-expanded", "true");
+        }
+    });
+
+    el.joinedDateMenu.addEventListener("click", e => {
+        const opt = e.target.closest(".popover-option[data-date-range]");
+        if (!opt) return;
+        state.dateRange = opt.dataset.dateRange;
+        el.joinedDateMenu.querySelectorAll(".popover-option").forEach(o => o.classList.remove("active"));
+        opt.classList.add("active");
+        el.joinedDateLabel.textContent = state.dateRange === "ALL" ? "Joined Date" : opt.textContent;
+        state.currentPage = 1;
+        closePopovers();
+        renderEmployeeTable();
+    });
+
+    // Status & More filters
+    el.statusFilterSelect.addEventListener("change", e => {
+        state.statusFilter = e.target.value;
         state.currentPage = 1;
         renderEmployeeTable();
     });
 
-    el.departmentFilter.addEventListener("change", event => {
-        state.departmentFilter = event.target.value;
+    el.moreFiltersBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const isOpen = !el.moreFiltersMenu.classList.contains("hidden");
+        closePopovers();
+        if (!isOpen) {
+            el.moreFiltersMenu.classList.remove("hidden");
+            el.moreFiltersBtn.setAttribute("aria-expanded", "true");
+        }
+    });
+    el.moreFiltersMenu.addEventListener("click", e => e.stopPropagation());
+
+    el.departmentFilterSelect.addEventListener("change", e => {
+        state.departmentFilter = e.target.value;
+        el.moreFiltersLabel.textContent = state.departmentFilter === "ALL" ? "More" : state.departmentFilter;
         state.currentPage = 1;
         renderEmployeeTable();
     });
 
-    el.statusFilter.addEventListener("change", event => {
-        state.statusFilter = event.target.value;
+    el.sortOrderSelect.addEventListener("change", e => {
+        state.sortOrder = e.target.value;
         state.currentPage = 1;
         renderEmployeeTable();
     });
 
-    el.resetFiltersBtn.addEventListener("click", () => {
+    el.clearAllFiltersBtn.addEventListener("click", () => {
         state.searchQuery = "";
-        state.departmentFilter = "ALL";
+        state.dateRange = "ALL";
         state.statusFilter = "ALL";
+        state.departmentFilter = "ALL";
+        state.sortOrder = "ID_ASC";
         state.currentPage = 1;
-        el.globalSearch.value = "";
-        el.directorySearch.value = "";
-        el.departmentFilter.value = "ALL";
-        el.statusFilter.value = "ALL";
+        el.sidebarSearch.value = "";
+        el.tableSearch.value = "";
+        el.joinedDateLabel.textContent = "Joined Date";
+        el.joinedDateMenu.querySelectorAll(".popover-option").forEach(o => {
+            o.classList.toggle("active", o.dataset.dateRange === "ALL");
+        });
+        el.statusFilterSelect.value = "ALL";
+        el.departmentFilterSelect.value = "ALL";
+        el.sortOrderSelect.value = "ID_ASC";
+        el.moreFiltersLabel.textContent = "More";
+        closePopovers();
         renderEmployeeTable();
-        showToast("Filters reset.");
     });
 
-    // Pagination clicks
-    el.paginationControls.addEventListener("click", event => {
-        const btn = event.target.closest("button[data-page]");
+    // Table checkboxes & row action menu
+    el.selectAllCheckbox.addEventListener("change", e => {
+        const checkboxes = el.employeeTableBody.querySelectorAll(".row-checkbox");
+        checkboxes.forEach(cb => {
+            const id = Number(cb.dataset.id);
+            cb.checked = e.target.checked;
+            if (e.target.checked) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+        });
+        renderEmployeeTable();
+    });
+
+    el.employeeTableBody.addEventListener("change", e => {
+        const cb = e.target.closest(".row-checkbox");
+        if (!cb) return;
+        const id = Number(cb.dataset.id);
+        if (cb.checked) state.selectedIds.add(id);
+        else state.selectedIds.delete(id);
+        renderEmployeeTable();
+    });
+
+    el.employeeTableBody.addEventListener("click", e => {
+        const dotsBtn = e.target.closest("button[data-dots-id]");
+        if (!dotsBtn) return;
+        e.stopPropagation();
+
+        const id = Number(dotsBtn.dataset.dotsId);
+        const isSame = state.activeRowMenuId === id && !el.rowActionMenu.classList.contains("hidden");
+        closePopovers();
+        if (isSame) {
+            state.activeRowMenuId = null;
+            return;
+        }
+
+        state.activeRowMenuId = id;
+        const rect = dotsBtn.getBoundingClientRect();
+        el.rowActionMenu.classList.remove("hidden");
+        const menuWidth = el.rowActionMenu.offsetWidth || 164;
+        el.rowActionMenu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 130)}px`;
+        el.rowActionMenu.style.left = `${Math.max(12, rect.right - menuWidth)}px`;
+    });
+
+    el.rowActionMenu.addEventListener("click", e => {
+        const btn = e.target.closest("button[data-menu-action]");
+        if (!btn) return;
+        const emp = state.employees.find(item => item.id === state.activeRowMenuId);
+        closePopovers();
+        if (!emp) return;
+
+        const action = btn.dataset.menuAction;
+        if (action === "view") openViewModal(emp);
+        else if (action === "edit") openEmployeeModal(emp);
+        else if (action === "delete") openDeleteModal(emp);
+    });
+
+    // Pagination
+    el.paginationControls.addEventListener("click", e => {
+        const btn = e.target.closest("button[data-page]");
         if (!btn || btn.disabled) return;
         state.currentPage = Number(btn.dataset.page);
         renderEmployeeTable();
     });
 
-    // Table row actions
-    el.employeeTableBody.addEventListener("click", event => {
-        const btn = event.target.closest("button[data-action]");
-        if (!btn) return;
-        const id = Number(btn.dataset.id);
-        const emp = state.employees.find(item => item.id === id);
-        if (!emp) return;
+    // Export / Import / New Employee
+    el.exportCsvBtn.addEventListener("click", exportFilteredCsv);
+    el.importCsvBtn.addEventListener("click", () => el.csvImportInput.click());
+    el.csvImportInput.addEventListener("change", e => handleCsvImport(e.target.files?.[0]));
+    document.getElementById("newEmployeeBtn").addEventListener("click", () => openEmployeeModal());
 
-        if (btn.dataset.action === "view") openViewModal(emp);
-        else if (btn.dataset.action === "edit") openEditModal(emp);
-        else if (btn.dataset.action === "delete") openDeleteModal(emp);
+    // Employee Add/Edit Modal
+    document.getElementById("closeEmployeeModalBtn").addEventListener("click", closeEmployeeModal);
+    document.getElementById("cancelEmployeeModalBtn").addEventListener("click", closeEmployeeModal);
+    el.employeeModal.addEventListener("click", e => {
+        if (e.target === el.employeeModal) closeEmployeeModal();
     });
 
-    // Departments view jump
-    el.departmentsGrid.addEventListener("click", event => {
-        const btn = event.target.closest(".dept-jump-btn");
-        if (!btn) return;
-        const dept = btn.dataset.dept;
-        state.departmentFilter = dept;
-        el.departmentFilter.value = dept;
-        state.currentPage = 1;
-        renderEmployeeTable();
-        setView("employees");
+    el.choosePhotoBtn.addEventListener("click", () => el.empPhotoInput.click());
+    el.removePhotoBtn.addEventListener("click", () => setModalPhotoPreview(null));
+    el.empPhotoInput.addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!["image/jpeg", "image/png"].includes(file.type)) {
+            el.employeeFormError.textContent = "Please choose a JPG or PNG image.";
+            el.employeeFormError.classList.remove("hidden");
+            return;
+        }
+        if (file.size > MAX_PHOTO_BYTES) {
+            el.employeeFormError.textContent = "Image must be 2MB or smaller.";
+            el.employeeFormError.classList.remove("hidden");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => setModalPhotoPreview(reader.result);
+        reader.readAsDataURL(file);
     });
+    el.employeeForm.addEventListener("submit", handleEmployeeFormSubmit);
 
-    // Add Employee page navigation & form
-    document.getElementById("openAddPageBtn").addEventListener("click", () => setView("add-employee"));
-    document.getElementById("deptAddEmployeeBtn").addEventListener("click", () => setView("add-employee"));
-    document.getElementById("backToListBtn").addEventListener("click", () => setView("employees"));
-
-    el.addDesignation.addEventListener("change", () => {
-        const isCustom = el.addDesignation.value === "__CUSTOM__";
-        el.addCustomDesignation.classList.toggle("hidden", !isCustom);
-        if (isCustom) el.addCustomDesignation.focus();
-    });
-
-    el.addStatus.addEventListener("change", () => updateStatusDot(el.addStatus, el.addStatusDot));
-    el.addUploadPhotoBtn.addEventListener("click", () => el.addPhotoInput.click());
-    el.addRemovePhotoBtn.addEventListener("click", clearAddPhotoPreview);
-    el.addPhotoInput.addEventListener("change", event => {
-        const file = event.target.files?.[0];
-        handlePhotoFileSelection(
-            file,
-            dataUrl => setAddPhotoPreview(dataUrl),
-            errMsg => showAddFormAlert(errMsg, "error")
-        );
-    });
-    el.addEmployeeForm.addEventListener("submit", handleAddEmployeeSubmit);
-
-    // Edit Employee modal
-    el.editDesignation.addEventListener("change", () => {
-        const isCustom = el.editDesignation.value === "__CUSTOM__";
-        el.editCustomDesignation.classList.toggle("hidden", !isCustom);
-        if (isCustom) el.editCustomDesignation.focus();
-    });
-    el.editStatus.addEventListener("change", () => updateStatusDot(el.editStatus, el.editStatusDot));
-    el.editChangePhotoBtn.addEventListener("click", () => el.editPhotoInput.click());
-    el.editPhotoInput.addEventListener("change", event => {
-        const file = event.target.files?.[0];
-        const id = Number(el.editEmployeeId.value);
-        const emp = state.employees.find(item => item.id === id) || { firstName: el.editFullName.value };
-        handlePhotoFileSelection(
-            file,
-            dataUrl => {
-                state.editPhotoDataUrl = dataUrl;
-                renderEditPhotoPreview(emp, dataUrl);
-            },
-            errMsg => {
-                el.editFormError.textContent = errMsg;
-                el.editFormError.className = "form-alert error";
-            }
-        );
-    });
-    el.editForm.addEventListener("submit", handleEditEmployeeSubmit);
-    document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
-    document.getElementById("cancelEditModalBtn").addEventListener("click", closeEditModal);
-    el.editModal.addEventListener("click", event => {
-        if (event.target === el.editModal) closeEditModal();
-    });
-
-    // View Employee modal
+    // View Modal
     document.getElementById("closeViewModalBtn").addEventListener("click", closeViewModal);
-    document.getElementById("closeViewFooterBtn").addEventListener("click", closeViewModal);
-    el.viewToEditBtn.addEventListener("click", () => {
-        const emp = state.employees.find(item => item.id === state.viewingEmployeeId);
+    document.getElementById("closeViewModalFooterBtn").addEventListener("click", closeViewModal);
+    el.editFromViewBtn.addEventListener("click", () => {
+        const emp = state.employees.find(e => e.id === state.viewingId);
         closeViewModal();
-        if (emp) openEditModal(emp);
+        if (emp) openEmployeeModal(emp);
     });
-    el.viewModal.addEventListener("click", event => {
-        if (event.target === el.viewModal) closeViewModal();
+    el.viewModal.addEventListener("click", e => {
+        if (e.target === el.viewModal) closeViewModal();
     });
 
-    // Delete modal
+    // Delete Modal
     document.getElementById("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
     el.confirmDeleteBtn.addEventListener("click", confirmDeleteEmployee);
-    el.deleteModal.addEventListener("click", event => {
-        if (event.target === el.deleteModal) closeDeleteModal();
+    el.deleteModal.addEventListener("click", e => {
+        if (e.target === el.deleteModal) closeDeleteModal();
     });
 
-    // Logout modal
-    const openLogout = () => {
-        closeDropdowns();
-        closeMobileSidebar();
-        el.logoutModal.classList.remove("hidden");
-    };
-    document.getElementById("logoutNavBtn").addEventListener("click", openLogout);
-    document.getElementById("dropdownLogoutBtn").addEventListener("click", openLogout);
-    document.getElementById("cancelLogoutBtn").addEventListener("click", () => el.logoutModal.classList.add("hidden"));
-    document.getElementById("confirmLogoutBtn").addEventListener("click", () => {
-        el.logoutModal.classList.add("hidden");
-        state.searchQuery = "";
-        state.departmentFilter = "ALL";
-        state.statusFilter = "ALL";
-        state.currentPage = 1;
-        el.globalSearch.value = "";
-        el.directorySearch.value = "";
-        el.departmentFilter.value = "ALL";
-        el.statusFilter.value = "ALL";
-        setView("dashboard");
-        loadEmployees();
-        showToast("Session view reset to Dashboard.");
-    });
-    el.logoutModal.addEventListener("click", event => {
-        if (event.target === el.logoutModal) el.logoutModal.classList.add("hidden");
-    });
-
-    // Header dropdowns
-    el.notificationBtn.addEventListener("click", event => {
-        event.stopPropagation();
-        const isHidden = el.notificationMenu.classList.contains("hidden");
-        closeDropdowns();
-        if (isHidden) {
-            el.notificationMenu.classList.remove("hidden");
-            el.notificationBtn.setAttribute("aria-expanded", "true");
-        }
-    });
-
-    el.topbarProfileBtn.addEventListener("click", event => {
-        event.stopPropagation();
-        const isHidden = el.profileMenu.classList.contains("hidden");
-        closeDropdowns();
-        if (isHidden) {
-            el.profileMenu.classList.remove("hidden");
-            el.topbarProfileBtn.setAttribute("aria-expanded", "true");
-        }
-    });
-
-    document.getElementById("sidebarProfileTrigger").addEventListener("click", () => setView("settings"));
-    document.getElementById("dropdownRefreshBtn").addEventListener("click", () => {
-        closeDropdowns();
-        loadEmployees({ showLoadingToast: true });
-    });
-
-    document.addEventListener("click", closeDropdowns);
-
-    // Retry & Settings controls
-    el.retryLoadBtn.addEventListener("click", () => loadEmployees({ showLoadingToast: true }));
-    document.getElementById("analyticsRefreshBtn").addEventListener("click", () => loadEmployees({ showLoadingToast: true }));
-    el.testConnectionBtn.addEventListener("click", async () => {
+    // Settings
+    document.getElementById("testHealthBtn").addEventListener("click", async () => {
         const ok = await checkApiHealth();
-        showToast(ok ? "Spring Boot API is healthy!" : "Could not reach Spring Boot API.", ok ? "success" : "error");
+        showToast(ok ? "Spring Boot API is healthy." : "Spring Boot API is unreachable.", ok ? "success" : "error");
     });
-    el.pageSizeSelect.addEventListener("change", event => {
-        state.pageSize = Number(event.target.value) || 5;
+    el.rowsPerPageSelect.addEventListener("change", e => {
+        state.pageSize = Number(e.target.value) || 5;
         state.currentPage = 1;
         renderEmployeeTable();
-        showToast(`Directory set to ${state.pageSize} rows per page.`);
+        showToast(`Showing ${state.pageSize} rows per page.`);
     });
 
-    // Escape closes modals/dropdowns
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-            closeEditModal();
-            closeViewModal();
-            closeDeleteModal();
-            el.logoutModal.classList.add("hidden");
-            closeDropdowns();
-            closeMobileSidebar();
-        }
-    });
+    document.addEventListener("click", closePopovers);
 }
 
-/* ==================== BOOTSTRAP ==================== */
-initDateBanner();
+/* ==================== INIT ==================== */
 bindEvents();
 loadEmployees();
+window.setInterval(updateLastUpdatedDisplay, 30000);

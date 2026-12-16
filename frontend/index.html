@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PeopleDesk - Employee Management System built with Java Spring Boot and MySQL">
-    <title>PeopleDesk | Employee Management</title>
+    <title>PeopleDesk | Employees</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
@@ -18,731 +18,590 @@
 <div class="app-shell">
     <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
 
-    <!-- Fixed Dark Navy Sidebar -->
+    <!-- Compact Left Sidebar (244px) -->
     <aside class="sidebar" id="sidebar" aria-label="Sidebar Navigation">
-        <div class="sidebar-brand">
-            <div class="brand-logo-wrap">
-                <i class="fa-solid fa-users"></i>
+        <div class="sidebar-top">
+            <div class="sidebar-brand-row">
+                <div class="brand-left">
+                    <span class="brand-orb" aria-hidden="true"></span>
+                    <strong class="brand-name">PeopleDesk</strong>
+                </div>
+                <button type="button" class="sidebar-avatar-btn" id="sidebarProfileBtn" title="Admin Profile">
+                    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%231e293b'/><stop offset='100%' stop-color='%23475569'/></linearGradient></defs><rect width='64' height='64' rx='32' fill='url(%23g)'/><circle cx='32' cy='24' r='10' fill='%23f8fafc'/><path d='M14 54c3-10 10-15 18-15s15 5 18 15' fill='%23f8fafc'/></svg>" alt="Admin">
+                </button>
             </div>
-            <strong class="brand-name">PeopleDesk</strong>
-            <span class="brand-subtitle">Employee Management</span>
+
+            <label class="sidebar-search" aria-label="Search Anything">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="sidebarSearchInput" placeholder="Search Anything.." autocomplete="off">
+                <kbd>⌘K</kbd>
+            </label>
         </div>
 
-        <nav class="sidebar-nav">
-            <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
-                <i class="fa-solid fa-house nav-icon"></i>
-                <span>Dashboard</span>
-            </button>
-            <button type="button" class="nav-item" data-view="employees">
-                <i class="fa-solid fa-user-group nav-icon"></i>
-                <span>Employees</span>
-            </button>
-            <button type="button" class="nav-item" data-view="departments">
-                <i class="fa-solid fa-building-user nav-icon"></i>
-                <span>Departments</span>
-            </button>
-            <button type="button" class="nav-item" data-view="analytics">
-                <i class="fa-solid fa-chart-column nav-icon"></i>
-                <span>Analytics</span>
+        <div class="sidebar-scroll">
+            <nav class="nav-list" aria-label="Main Menu">
+                <button type="button" class="nav-item" data-view="dashboard">
+                    <i class="fa-solid fa-table-cells-large nav-icon"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button type="button" class="nav-item" data-view="notifications">
+                    <i class="fa-regular fa-bell nav-icon"></i>
+                    <span>Notifications</span>
+                    <span class="nav-count hidden" id="sidebarNotifCount">0</span>
+                </button>
+                <button type="button" class="nav-item active" data-view="employees" aria-current="page">
+                    <i class="fa-solid fa-users nav-icon"></i>
+                    <span>Employees</span>
+                    <i class="fa-solid fa-chevron-right nav-chevron"></i>
+                </button>
+                <button type="button" class="nav-item" data-view="attendance">
+                    <i class="fa-regular fa-calendar-check nav-icon"></i>
+                    <span>Attendance</span>
+                </button>
+                <button type="button" class="nav-item" data-view="payroll">
+                    <i class="fa-solid fa-money-check-dollar nav-icon"></i>
+                    <span>Payroll</span>
+                </button>
+                <button type="button" class="nav-item" data-view="invoices">
+                    <i class="fa-regular fa-file-lines nav-icon"></i>
+                    <span>Invoices</span>
+                </button>
+                <button type="button" class="nav-item" data-view="performance">
+                    <i class="fa-regular fa-clipboard nav-icon"></i>
+                    <span>Performance</span>
+                </button>
+            </nav>
+
+            <div class="nav-section">
+                <button type="button" class="nav-section-toggle" id="favoritesToggle" aria-expanded="true">
+                    <i class="fa-solid fa-chevron-down"></i>
+                    <span>FAVORITES</span>
+                </button>
+                <div class="nav-list" id="favoritesList">
+                    <button type="button" class="nav-item" data-view="reimbursements">
+                        <i class="fa-solid fa-folder nav-icon folder-icon"></i>
+                        <span>Reimbursements</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="timesheets">
+                        <i class="fa-solid fa-folder nav-icon folder-icon"></i>
+                        <span>Timesheets</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="overtime">
+                        <i class="fa-solid fa-folder nav-icon folder-icon"></i>
+                        <span>Overtime Logs</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-domain-pill" title="Connected Spring Boot API">
+                <i class="fa-solid fa-globe"></i>
+                <span id="sidebarApiDomain">localhost:8083/api</span>
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <button type="button" class="nav-item" data-view="feedback">
+                <i class="fa-regular fa-comment-dots nav-icon"></i>
+                <span>Feedback</span>
             </button>
             <button type="button" class="nav-item" data-view="settings">
                 <i class="fa-solid fa-gear nav-icon"></i>
                 <span>Settings</span>
             </button>
-            <button type="button" class="nav-item nav-logout" id="logoutNavBtn">
-                <i class="fa-solid fa-right-from-bracket nav-icon"></i>
-                <span>Logout</span>
+            <button type="button" class="nav-item" data-view="help">
+                <i class="fa-regular fa-circle-question nav-icon"></i>
+                <span>Help Center</span>
             </button>
-        </nav>
-
-        <div class="sidebar-footer">
-            <div class="sidebar-profile" id="sidebarProfileTrigger">
-                <div class="admin-avatar">
-                    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%231d4ed8'/></linearGradient></defs><rect width='80' height='80' rx='40' fill='url(%23g)'/><circle cx='40' cy='31' r='13' fill='%23fff' opacity='0.95'/><path d='M18 68c3-13 13-19 22-19s19 6 22 19' fill='%23fff' opacity='0.95'/></svg>" alt="Admin avatar">
-                </div>
-                <div class="admin-meta">
-                    <strong>Admin</strong>
-                    <span>Administrator</span>
-                </div>
-            </div>
+            <a class="nav-item nav-link" href="https://github.com/suryatejayadav8/HCL-Employee-Management-System" target="_blank" rel="noopener noreferrer">
+                <i class="fa-brands fa-github nav-icon"></i>
+                <span>View on GitHub</span>
+            </a>
         </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <div class="main-wrapper">
-        <!-- Top Navigation Bar -->
-        <header class="top-navbar">
-            <div class="topbar-left">
-                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-                <label class="topbar-search" aria-label="Search employees">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" id="globalSearchInput" placeholder="Search employees..." autocomplete="off">
-                </label>
-            </div>
-
-            <div class="topbar-right">
-                <div class="api-status-chip" id="apiStatusChip" title="Spring Boot API connection status">
-                    <span class="status-dot"></span>
-                    <span id="apiStatusText">Connecting…</span>
-                </div>
-
-                <div class="notification-wrap">
-                    <button type="button" class="icon-circle-btn" id="notificationBtn" aria-label="Notifications" aria-expanded="false">
-                        <i class="fa-solid fa-bell"></i>
-                        <span class="notif-badge" id="notifBadge"></span>
+    <!-- Main Workspace Panel -->
+    <div class="main-shell">
+        <div class="main-panel">
+            <!-- Top Navigation (60px) -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+                        <i class="fa-solid fa-bars"></i>
                     </button>
-                    <div class="dropdown-panel hidden" id="notificationMenu">
-                        <div class="dropdown-header">
-                            <strong>Notifications</strong>
-                            <span id="notifCountLabel">Live</span>
-                        </div>
-                        <div class="dropdown-body" id="notificationList">
-                            <div class="notif-item">Connecting to PeopleDesk API…</div>
-                        </div>
+                    <div class="topbar-title-wrap">
+                        <i class="fa-solid fa-users topbar-page-icon" id="topbarPageIcon"></i>
+                        <span class="topbar-page-title" id="topbarPageTitle">Employees</span>
                     </div>
                 </div>
 
-                <div class="profile-dropdown-wrap">
-                    <button type="button" class="topbar-profile-btn" id="topbarProfileBtn" aria-expanded="false">
-                        <div class="admin-avatar small">
-                            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%231d4ed8'/></linearGradient></defs><rect width='80' height='80' rx='40' fill='url(%23g)'/><circle cx='40' cy='31' r='13' fill='%23fff' opacity='0.95'/><path d='M18 68c3-13 13-19 22-19s19 6 22 19' fill='%23fff' opacity='0.95'/></svg>" alt="Admin profile">
-                        </div>
-                        <i class="fa-solid fa-chevron-down chevron-icon"></i>
+                <div class="topbar-right">
+                    <span class="last-updated-text" id="lastUpdatedText">Connecting…</span>
+
+                    <div class="theme-dots" role="group" aria-label="Accent color theme">
+                        <button type="button" class="theme-dot dot-coral active" data-accent="default" title="Teal &amp; Coral Theme"></button>
+                        <button type="button" class="theme-dot dot-teal" data-accent="teal" title="Teal Accent"></button>
+                        <button type="button" class="theme-dot dot-purple" data-accent="purple" title="Violet Accent"></button>
+                    </div>
+
+                    <button type="button" class="topbar-icon-btn" id="appearanceToggleBtn" title="Toggle page contrast">
+                        <i class="fa-regular fa-sun"></i>
                     </button>
-                    <div class="dropdown-panel hidden" id="profileMenu">
-                        <div class="dropdown-header">
-                            <strong>Admin</strong>
-                            <span>Administrator</span>
-                        </div>
-                        <button type="button" class="dropdown-link" data-view-jump="settings"><i class="fa-solid fa-gear"></i> API Settings</button>
-                        <button type="button" class="dropdown-link" id="dropdownRefreshBtn"><i class="fa-solid fa-rotate"></i> Refresh Data</button>
-                        <button type="button" class="dropdown-link danger" id="dropdownLogoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
-                    </div>
-                </div>
-            </div>
-        </header>
 
-        <main class="page-content">
-            <!-- ==================== 1. DASHBOARD VIEW ==================== -->
-            <section class="view-section" id="view-dashboard" aria-label="Dashboard">
-                <!-- Welcome Banner -->
-                <div class="welcome-banner">
-                    <div class="welcome-text">
-                        <h1>Welcome back, Admin!</h1>
-                        <p>Here's what's happening with your team today.</p>
-                    </div>
-                    <div class="welcome-right">
-                        <div class="date-pill" id="todayDateDisplay">
-                            <span id="todayDateText">Loading date…</span>
-                            <i class="fa-regular fa-calendar"></i>
+                    <button type="button" class="topbar-icon-btn" id="refreshDataBtn" title="Refresh employee data">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+
+                    <div class="layout-popover-wrap">
+                        <button type="button" class="btn-edit-layout" id="editLayoutBtn" aria-expanded="false">
+                            <i class="fa-solid fa-table-columns"></i>
+                            <span>Edit Layout</span>
+                        </button>
+                        <div class="popover-menu hidden" id="editLayoutMenu">
+                            <div class="popover-title">Visible Sections</div>
+                            <label class="popover-check">
+                                <input type="checkbox" id="toggleOverviewCards" checked>
+                                <span>Overview Cards</span>
+                            </label>
+                            <label class="popover-check">
+                                <input type="checkbox" id="toggleChartCard" checked>
+                                <span>New Hires vs. Exits Chart</span>
+                            </label>
+                            <label class="popover-check">
+                                <input type="checkbox" id="toggleCompactMode">
+                                <span>Compact Table Rows</span>
+                            </label>
                         </div>
                     </div>
-                    <div class="welcome-illustration" aria-hidden="true">
-                        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M90 150V52L142 32V150H90Z" fill="url(#bldg1)" opacity="0.45"/>
-                            <path d="M142 150V14L204 38V150H142Z" fill="url(#bldg2)" opacity="0.55"/>
-                            <path d="M204 150V48L268 24V150H204Z" fill="url(#bldg1)" opacity="0.4"/>
-                            <path d="M268 150V68L332 45V150H268Z" fill="url(#bldg2)" opacity="0.35"/>
-                            <g stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5">
-                                <line x1="156" y1="30" x2="156" y2="145"/>
-                                <line x1="172" y1="35" x2="172" y2="145"/>
-                                <line x1="188" y1="40" x2="188" y2="145"/>
-                                <line x1="142" y1="58" x2="204" y2="58"/>
-                                <line x1="142" y1="80" x2="204" y2="80"/>
-                                <line x1="142" y1="102" x2="204" y2="102"/>
-                                <line x1="220" y1="50" x2="220" y2="145"/>
-                                <line x1="238" y1="42" x2="238" y2="145"/>
-                                <line x1="254" y1="36" x2="254" y2="145"/>
-                            </g>
-                            <defs>
-                                <linearGradient id="bldg1" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#60a5fa"/>
-                                    <stop offset="100%" stop-color="#bfdbfe"/>
-                                </linearGradient>
-                                <linearGradient id="bldg2" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#3b82f6"/>
-                                    <stop offset="100%" stop-color="#93c5fd"/>
-                                </linearGradient>
-                            </defs>
-                        </svg>
-                    </div>
                 </div>
+            </header>
 
-                <!-- API Error Alert (hidden when healthy) -->
-                <div class="api-error-banner hidden" id="dashboardErrorBanner">
+            <!-- Scrollable Content Area (22px padding) -->
+            <main class="content-area">
+                <!-- API Error Alert -->
+                <div class="api-alert hidden" id="apiAlertBanner" role="alert">
                     <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span id="dashboardErrorText">Unable to connect to backend API.</span>
-                    <button type="button" class="btn btn-sm btn-outline" id="retryLoadBtn">Retry</button>
+                    <span id="apiAlertText">Unable to connect to Spring Boot API.</span>
+                    <button type="button" class="btn-secondary btn-xs" id="retryApiBtn">Retry</button>
                 </div>
 
-                <!-- 4 Stat Cards -->
-                <div class="stats-grid">
-                    <article class="stat-card card-total" data-card-nav="employees">
-                        <div class="stat-icon-box">
-                            <i class="fa-solid fa-users"></i>
+                <!-- ==================== EMPLOYEES VIEW (PRIMARY) ==================== -->
+                <section class="view-section" id="view-employees" aria-label="Employees">
+                    <div class="section-header-row">
+                        <h1 class="section-title">Employee Overview</h1>
+                        <div class="section-actions">
+                            <button type="button" class="btn-secondary" id="exportCsvBtn">
+                                <i class="fa-solid fa-download"></i>
+                                <span>Export</span>
+                            </button>
+                            <button type="button" class="btn-dark" id="newEmployeeBtn">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>New Employee</span>
+                            </button>
                         </div>
-                        <div class="stat-label">Total Employees</div>
-                        <div class="stat-value" id="statTotal">—</div>
-                        <div class="stat-trend" id="statTotalTrend">
-                            <i class="fa-solid fa-database"></i> Live MySQL records
-                        </div>
-                    </article>
+                    </div>
 
-                    <article class="stat-card card-active" data-card-nav="employees-active">
-                        <div class="stat-icon-box green">
-                            <i class="fa-solid fa-circle-check"></i>
-                        </div>
-                        <div class="stat-label">Active Employees</div>
-                        <div class="stat-value" id="statActive">—</div>
-                        <div class="stat-trend green" id="statActiveTrend">
-                            <i class="fa-solid fa-arrow-up"></i> 0% of team
-                        </div>
-                    </article>
-
-                    <article class="stat-card card-leave" data-card-nav="employees-inactive">
-                        <div class="stat-icon-box amber">
-                            <i class="fa-solid fa-circle-pause"></i>
-                        </div>
-                        <div class="stat-label">On Leave</div>
-                        <div class="stat-value" id="statOnLeave">—</div>
-                        <div class="stat-trend amber" id="statOnLeaveTrend">
-                            <i class="fa-solid fa-user-clock"></i> 0 inactive in directory
-                        </div>
-                    </article>
-
-                    <article class="stat-card card-dept" data-card-nav="departments">
-                        <div class="stat-icon-box purple">
-                            <i class="fa-solid fa-building"></i>
-                        </div>
-                        <div class="stat-label">Departments</div>
-                        <div class="stat-value" id="statDepartments">—</div>
-                        <div class="stat-trend purple" id="statDepartmentsTrend">
-                            <i class="fa-solid fa-sitemap"></i> Distinct units
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Charts Grid -->
-                <div class="charts-grid">
-                    <article class="card chart-card">
-                        <div class="card-header">
-                            <h2>Employee Overview</h2>
-                            <span class="card-badge" id="overviewUpdatedBadge">Live</span>
-                        </div>
-                        <div class="overview-body">
-                            <div class="donut-wrap">
-                                <canvas id="overviewDonutChart"></canvas>
-                                <div class="donut-center">
-                                    <strong id="donutCenterTotal">0</strong>
-                                    <span>Total</span>
-                                </div>
+                    <!-- 4 Overview Stat Cards (~95px height) -->
+                    <div class="overview-cards-grid" id="overviewCardsSection">
+                        <article class="stat-card" data-stat-filter="ALL">
+                            <div class="stat-info">
+                                <span class="stat-label">Total Employees</span>
+                                <strong class="stat-value" id="statTotal">—</strong>
                             </div>
-                            <ul class="donut-legend" id="overviewLegend">
-                                <li class="legend-empty">Loading chart…</li>
-                            </ul>
-                        </div>
-                    </article>
+                            <div class="stat-icon-box">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                        </article>
 
-                    <article class="card chart-card">
-                        <div class="card-header">
-                            <h2>Department Distribution</h2>
-                            <button type="button" class="text-link-btn" data-view-jump="employees">View Directory <i class="fa-solid fa-arrow-right"></i></button>
-                        </div>
-                        <div class="bar-wrap">
-                            <canvas id="departmentBarChart"></canvas>
-                        </div>
-                    </article>
-                </div>
-            </section>
+                        <article class="stat-card" data-stat-filter="ACTIVE">
+                            <div class="stat-info">
+                                <span class="stat-label">Active Employees</span>
+                                <strong class="stat-value" id="statActive">—</strong>
+                            </div>
+                            <div class="stat-icon-box">
+                                <i class="fa-solid fa-user-check"></i>
+                            </div>
+                        </article>
 
-            <!-- ==================== 2. EMPLOYEE DIRECTORY VIEW ==================== -->
-            <section class="view-section hidden" id="view-employees" aria-label="Employee Directory">
-                <div class="page-header">
-                    <div class="page-title-group">
-                        <div class="page-icon blue-soft">
-                            <i class="fa-solid fa-users"></i>
-                        </div>
-                        <div>
-                            <h1>Employee Directory</h1>
-                            <p>Manage your team members</p>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-primary" id="openAddPageBtn">
-                        <i class="fa-solid fa-plus"></i> Add Employee
-                    </button>
-                </div>
+                        <article class="stat-card" data-stat-filter="INACTIVE">
+                            <div class="stat-info">
+                                <span class="stat-label">Inactive Employees</span>
+                                <strong class="stat-value" id="statInactive">—</strong>
+                            </div>
+                            <div class="stat-icon-box">
+                                <i class="fa-solid fa-user-xmark"></i>
+                            </div>
+                        </article>
 
-                <div class="card directory-card">
-                    <!-- Filter Toolbar -->
-                    <div class="filter-toolbar">
-                        <label class="filter-search">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="search" id="directorySearchInput" placeholder="Search by name, email..." autocomplete="off">
-                        </label>
-
-                        <select id="departmentFilter" class="filter-select" aria-label="Filter by department">
-                            <option value="ALL">All Departments</option>
-                        </select>
-
-                        <select id="statusFilter" class="filter-select" aria-label="Filter by status">
-                            <option value="ALL">All Status</option>
-                            <option value="ACTIVE">Active</option>
-                            <option value="INACTIVE">Inactive</option>
-                            <option value="ON_LEAVE">On Leave</option>
-                        </select>
-
-                        <button type="button" class="btn btn-outline filter-btn" id="resetFiltersBtn" title="Reset search and filters">
-                            <i class="fa-solid fa-filter"></i> Filter
-                        </button>
+                        <article class="stat-card" id="departmentsCard">
+                            <div class="stat-info">
+                                <span class="stat-label">Departments</span>
+                                <strong class="stat-value" id="statDepartments">—</strong>
+                            </div>
+                            <div class="stat-icon-box">
+                                <i class="fa-solid fa-sitemap"></i>
+                            </div>
+                        </article>
                     </div>
 
-                    <!-- Table -->
-                    <div class="table-responsive">
-                        <table class="employee-table" id="employeeTable">
-                            <thead>
-                                <tr>
-                                    <th class="col-index">#</th>
-                                    <th>Name</th>
-                                    <th>Email</th>
-                                    <th>Department</th>
-                                    <th>Designation</th>
-                                    <th>Status</th>
-                                    <th class="col-actions">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="employeeTableBody">
-                                <tr>
-                                    <td colspan="7" class="table-state">
-                                        <div class="spinner"></div>
-                                        <span>Loading employees from Spring Boot API…</span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Pagination Footer -->
-                    <div class="table-footer">
-                        <div class="table-summary" id="paginationSummary">Showing 0 to 0 of 0 employees</div>
-                        <div class="pagination-controls" id="paginationControls" aria-label="Table pagination"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== 3. ADD NEW EMPLOYEE VIEW ==================== -->
-            <section class="view-section hidden" id="view-add-employee" aria-label="Add New Employee">
-                <div class="page-header">
-                    <div class="page-title-group">
-                        <div class="page-icon blue-solid">
-                            <i class="fa-solid fa-plus"></i>
-                        </div>
-                        <div>
-                            <h1>Add New Employee</h1>
-                            <p>Enter employee details</p>
-                        </div>
-                    </div>
-                    <div class="page-header-actions">
-                        <button type="button" class="btn btn-outline" id="backToListBtn">
-                            <i class="fa-solid fa-arrow-left"></i> Back to List
-                        </button>
-                        <button type="submit" form="addEmployeeForm" class="btn btn-primary" id="saveEmployeeBtn">
-                            <i class="fa-solid fa-floppy-disk"></i> Save Employee
-                        </button>
-                    </div>
-                </div>
-
-                <div class="card form-card">
-                    <div class="form-card-header">
-                        <h2>Personal Information</h2>
-                    </div>
-
-                    <form id="addEmployeeForm" novalidate>
-                        <div class="form-layout-split">
-                            <!-- Photo Upload Column -->
-                            <div class="photo-upload-col">
-                                <div class="photo-circle" id="addPhotoPreview">
-                                    <i class="fa-solid fa-camera"></i>
-                                </div>
-                                <input type="file" id="addPhotoInput" accept="image/jpeg,image/png" class="hidden">
-                                <button type="button" class="btn btn-outline-primary" id="addUploadPhotoBtn">
-                                    Upload Photo
-                                </button>
-                                <p class="photo-hint">JPG, PNG up to 2MB</p>
-                                <button type="button" class="text-link-btn danger hidden" id="addRemovePhotoBtn">Remove photo</button>
-                                <p class="photo-note hidden" id="addPhotoLocalNote">Local browser preview</p>
+                    <!-- New Hires vs. Exits Chart Card (~300px chart height) -->
+                    <article class="surface-card chart-card" id="hiresChartSection">
+                        <div class="chart-card-header">
+                            <div class="chart-title-group">
+                                <i class="fa-solid fa-user-group"></i>
+                                <h2>New Hires vs. Exits</h2>
+                                <span class="chart-meta-pill" id="chartScopeNote" title="New Hires are grouped from joiningDate in MySQL; backend does not track exitDate yet.">
+                                    MySQL joiningDate
+                                </span>
                             </div>
 
-                            <!-- Input Grid Column -->
-                            <div class="form-fields-grid">
-                                <div class="field-group">
-                                    <label for="addFullName">Full Name <span class="req">*</span></label>
-                                    <input type="text" id="addFullName" required maxlength="121" placeholder="Enter full name">
+                            <div class="chart-controls-right">
+                                <div class="chart-legend">
+                                    <span class="legend-item">
+                                        <span class="legend-dot teal"></span>
+                                        <span>New Hires</span>
+                                    </span>
+                                    <span class="legend-item" title="Backend Employee model has no exitDate field yet">
+                                        <span class="legend-dot coral"></span>
+                                        <span>Exits</span>
+                                    </span>
                                 </div>
 
-                                <div class="field-group">
-                                    <label for="addDepartment">Department <span class="req">*</span></label>
-                                    <select id="addDepartment" required>
-                                        <option value="">Select Department</option>
-                                        <option value="Engineering">Engineering</option>
-                                        <option value="Human Resources">Human Resources</option>
-                                        <option value="Marketing">Marketing</option>
-                                        <option value="Finance">Finance</option>
-                                        <option value="Sales">Sales</option>
-                                        <option value="Operations">Operations</option>
-                                        <option value="IT Support">IT Support</option>
-                                        <option value="Quality Assurance">Quality Assurance</option>
+                                <select id="chartYearSelect" class="chart-year-select" aria-label="Filter chart by year">
+                                    <option value="ALL">All Years</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="chart-canvas-wrap">
+                            <canvas id="hiresExitsChart"></canvas>
+                        </div>
+                    </article>
+
+                    <!-- Employee Directory Table Card -->
+                    <article class="surface-card table-card">
+                        <div class="table-toolbar">
+                            <div class="toolbar-left">
+                                <label class="toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="search" id="tableSearchInput" placeholder="Search Employee..." autocomplete="off">
+                                </label>
+
+                                <div class="dropdown-wrap">
+                                    <button type="button" class="toolbar-select-btn" id="joinedDateFilterBtn" aria-expanded="false">
+                                        <i class="fa-regular fa-calendar"></i>
+                                        <span id="joinedDateLabel">Joined Date</span>
+                                        <i class="fa-solid fa-chevron-down caret"></i>
+                                    </button>
+                                    <div class="popover-menu hidden" id="joinedDateMenu">
+                                        <button type="button" class="popover-option active" data-date-range="ALL">All Joined Dates</button>
+                                        <button type="button" class="popover-option" data-date-range="30D">Last 30 Days</button>
+                                        <button type="button" class="popover-option" data-date-range="6M">Last 6 Months</button>
+                                        <button type="button" class="popover-option" data-date-range="THIS_YEAR">This Year</button>
+                                    </div>
+                                </div>
+
+                                <div class="dropdown-wrap">
+                                    <select id="statusFilterSelect" class="toolbar-select" aria-label="Filter by status">
+                                        <option value="ALL">All Status</option>
+                                        <option value="ACTIVE">Active</option>
+                                        <option value="INACTIVE">Inactive</option>
+                                        <option value="ON_LEAVE">On Leave</option>
+                                        <option value="PENDING">Pending</option>
                                     </select>
                                 </div>
 
-                                <div class="field-group">
-                                    <label for="addEmail">Email Address <span class="req">*</span></label>
-                                    <input type="email" id="addEmail" required maxlength="120" placeholder="Enter email address">
-                                </div>
-
-                                <div class="field-group">
-                                    <label for="addDesignation">Designation <span class="req">*</span></label>
-                                    <select id="addDesignation" required>
-                                        <option value="">Select Designation</option>
-                                        <option value="Software Engineer">Software Engineer</option>
-                                        <option value="Senior Software Engineer">Senior Software Engineer</option>
-                                        <option value="HR Manager">HR Manager</option>
-                                        <option value="Marketing Executive">Marketing Executive</option>
-                                        <option value="Finance Analyst">Finance Analyst</option>
-                                        <option value="Sales Executive">Sales Executive</option>
-                                        <option value="Operations Lead">Operations Lead</option>
-                                        <option value="QA Engineer">QA Engineer</option>
-                                        <option value="IT Support Specialist">IT Support Specialist</option>
-                                        <option value="__CUSTOM__">Other (Enter custom)…</option>
-                                    </select>
-                                    <input type="text" id="addCustomDesignation" class="custom-designation-input hidden" maxlength="80" placeholder="Enter custom designation">
-                                </div>
-
-                                <div class="field-group">
-                                    <label for="addPhone">Phone Number <span class="req">*</span></label>
-                                    <input type="tel" id="addPhone" required placeholder="Enter phone number">
-                                </div>
-
-                                <div class="field-group">
-                                    <label for="addSalary">Salary (₹) <span class="req">*</span></label>
-                                    <input type="number" id="addSalary" required min="1" step="0.01" placeholder="Enter salary">
-                                </div>
-
-                                <div class="field-group">
-                                    <label for="addJoiningDate">Date of Joining <span class="req">*</span></label>
-                                    <input type="date" id="addJoiningDate" required>
-                                </div>
-
-                                <div class="field-group">
-                                    <label for="addStatus">Status <span class="req">*</span></label>
-                                    <div class="status-select-wrap">
-                                        <span class="status-dot-indicator active" id="addStatusDot"></span>
-                                        <select id="addStatus" required>
-                                            <option value="ACTIVE">Active</option>
-                                            <option value="INACTIVE">Inactive</option>
+                                <div class="dropdown-wrap">
+                                    <button type="button" class="toolbar-select-btn" id="moreFiltersBtn" aria-expanded="false">
+                                        <span id="moreFiltersLabel">More</span>
+                                        <i class="fa-solid fa-chevron-down caret"></i>
+                                    </button>
+                                    <div class="popover-menu wide hidden" id="moreFiltersMenu">
+                                        <div class="popover-title">Filter by Department</div>
+                                        <select id="departmentFilterSelect" class="popover-select" aria-label="Department filter">
+                                            <option value="ALL">All Departments</option>
                                         </select>
+                                        <div class="popover-title">Sort Order</div>
+                                        <select id="sortOrderSelect" class="popover-select" aria-label="Sort employees">
+                                            <option value="ID_ASC">User ID (Ascending)</option>
+                                            <option value="NAME_ASC">Name (A → Z)</option>
+                                            <option value="DATE_DESC">Newest Joined First</option>
+                                            <option value="SALARY_DESC">Highest Salary First</option>
+                                        </select>
+                                        <button type="button" class="btn-secondary btn-xs full-width" id="clearAllFiltersBtn">Reset Filters</button>
                                     </div>
                                 </div>
                             </div>
+
+                            <div class="toolbar-right">
+                                <span class="bulk-selection-pill hidden" id="bulkSelectionInfo">0 selected</span>
+                                <input type="file" id="csvImportInput" accept=".csv" class="hidden">
+                                <button type="button" class="btn-secondary" id="importCsvBtn" title="Import employees from CSV">
+                                    <i class="fa-solid fa-file-import"></i>
+                                    <span>Import</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="form-alert hidden" id="addFormAlert" role="alert"></div>
-                    </form>
-                </div>
-            </section>
+                        <div class="table-scroll">
+                            <table class="employee-table" id="employeeTable">
+                                <thead>
+                                    <tr>
+                                        <th class="col-check">
+                                            <input type="checkbox" id="selectAllCheckbox" aria-label="Select all employees on page">
+                                        </th>
+                                        <th>User ID</th>
+                                        <th>Name</th>
+                                        <th>Email Address</th>
+                                        <th>Department</th>
+                                        <th>Job Title</th>
+                                        <th>Joined Date</th>
+                                        <th>Status</th>
+                                        <th class="col-actions" aria-label="Actions"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="employeeTableBody">
+                                    <tr>
+                                        <td colspan="9" class="table-state">
+                                            <div class="spinner"></div>
+                                            <span>Loading employees from Spring Boot API…</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-            <!-- ==================== 4. DEPARTMENTS VIEW ==================== -->
-            <section class="view-section hidden" id="view-departments" aria-label="Departments">
-                <div class="page-header">
-                    <div class="page-title-group">
-                        <div class="page-icon purple-soft">
-                            <i class="fa-solid fa-building-user"></i>
+                        <div class="table-footer">
+                            <span class="pagination-info" id="paginationInfo">Showing 0 to 0 of 0 employees</span>
+                            <div class="pagination-controls" id="paginationControls"></div>
                         </div>
-                        <div>
-                            <h1>Departments</h1>
-                            <p>Live department structure and headcount from MySQL</p>
-                        </div>
+                    </article>
+                </section>
+
+                <!-- ==================== DASHBOARD SUMMARY VIEW ==================== -->
+                <section class="view-section hidden" id="view-dashboard" aria-label="Dashboard">
+                    <div class="section-header-row">
+                        <h1 class="section-title">Workspace Dashboard</h1>
+                        <button type="button" class="btn-dark" data-jump-view="employees">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Go to Employees</span>
+                        </button>
                     </div>
-                    <button type="button" class="btn btn-primary" id="deptAddEmployeeBtn">
-                        <i class="fa-solid fa-plus"></i> Add Employee
-                    </button>
-                </div>
-                <div class="departments-grid" id="departmentsGrid">
-                    <div class="card empty-card">Loading departments…</div>
-                </div>
-            </section>
+                    <div class="module-grid" id="dashboardSummaryGrid"></div>
+                </section>
 
-            <!-- ==================== 5. ANALYTICS VIEW ==================== -->
-            <section class="view-section hidden" id="view-analytics" aria-label="Analytics">
-                <div class="page-header">
-                    <div class="page-title-group">
-                        <div class="page-icon blue-soft">
-                            <i class="fa-solid fa-chart-column"></i>
-                        </div>
-                        <div>
-                            <h1>Workforce Analytics</h1>
-                            <p>Compensation and status metrics derived from employee records</p>
-                        </div>
+                <!-- ==================== PAYROLL VIEW (REAL SALARIES) ==================== -->
+                <section class="view-section hidden" id="view-payroll" aria-label="Payroll">
+                    <div class="section-header-row">
+                        <h1 class="section-title">Payroll Overview</h1>
+                        <button type="button" class="btn-secondary" data-jump-view="employees">Back to Employees</button>
                     </div>
-                    <button type="button" class="btn btn-outline" id="analyticsRefreshBtn">
-                        <i class="fa-solid fa-rotate"></i> Refresh Data
-                    </button>
-                </div>
+                    <div class="surface-card module-card" id="payrollContent"></div>
+                </section>
 
-                <div class="analytics-kpi-grid">
-                    <article class="card kpi-card">
-                        <span>Total Annual Payroll</span>
-                        <strong id="kpiTotalPayroll">₹0</strong>
-                    </article>
-                    <article class="card kpi-card">
-                        <span>Average Salary</span>
-                        <strong id="kpiAvgSalary">₹0</strong>
-                    </article>
-                    <article class="card kpi-card">
-                        <span>Active Workforce Rate</span>
-                        <strong id="kpiActiveRate">0%</strong>
-                    </article>
-                    <article class="card kpi-card">
-                        <span>Largest Department</span>
-                        <strong id="kpiTopDept">—</strong>
-                    </article>
-                </div>
-
-                <div class="charts-grid">
-                    <article class="card chart-card">
-                        <div class="card-header">
-                            <h2>Payroll by Department (₹)</h2>
-                        </div>
-                        <div class="bar-wrap">
-                            <canvas id="salaryBarChart"></canvas>
-                        </div>
-                    </article>
-
-                    <article class="card chart-card">
-                        <div class="card-header">
-                            <h2>Employment Status Breakdown</h2>
-                        </div>
-                        <div class="bar-wrap">
-                            <canvas id="statusDonutChart"></canvas>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <!-- ==================== 6. SETTINGS VIEW ==================== -->
-            <section class="view-section hidden" id="view-settings" aria-label="Settings">
-                <div class="page-header">
-                    <div class="page-title-group">
-                        <div class="page-icon blue-soft">
-                            <i class="fa-solid fa-gear"></i>
-                        </div>
-                        <div>
-                            <h1>Settings</h1>
-                            <p>Backend API configuration and display preferences</p>
-                        </div>
+                <!-- ==================== NOTIFICATIONS VIEW ==================== -->
+                <section class="view-section hidden" id="view-notifications" aria-label="Notifications">
+                    <div class="section-header-row">
+                        <h1 class="section-title">Notifications</h1>
                     </div>
-                </div>
+                    <div class="surface-card module-card" id="notificationsContent"></div>
+                </section>
 
-                <div class="settings-grid">
-                    <article class="card settings-card">
-                        <h2>Spring Boot API Connection</h2>
-                        <p class="settings-desc">Configured via <code>frontend/config.js</code>.</p>
-                        <div class="settings-row">
-                            <span>API Base URL</span>
-                            <code id="settingsApiUrl">http://localhost:8083/api</code>
-                        </div>
-                        <div class="settings-row">
-                            <span>Backend Health</span>
-                            <span id="settingsHealthStatus" class="status-pill status-inactive">Checking…</span>
-                        </div>
-                        <div class="settings-actions">
-                            <button type="button" class="btn btn-primary" id="testConnectionBtn">
-                                <i class="fa-solid fa-plug-circle-check"></i> Test API Connection
-                            </button>
-                        </div>
-                    </article>
+                <!-- ==================== SETTINGS VIEW ==================== -->
+                <section class="view-section hidden" id="view-settings" aria-label="Settings">
+                    <div class="section-header-row">
+                        <h1 class="section-title">Settings</h1>
+                    </div>
+                    <div class="module-grid two-col">
+                        <article class="surface-card module-card">
+                            <h3>Spring Boot API Connection</h3>
+                            <p class="muted-text">Configured in <code>frontend/config.js</code>.</p>
+                            <div class="kv-row">
+                                <span>Base URL</span>
+                                <code id="settingsApiUrl">http://localhost:8083/api</code>
+                            </div>
+                            <div class="kv-row">
+                                <span>Backend Health</span>
+                                <span id="settingsHealthBadge" class="status-badge status-pending">Checking…</span>
+                            </div>
+                            <button type="button" class="btn-dark" id="testHealthBtn">Test API Connection</button>
+                        </article>
+                        <article class="surface-card module-card">
+                            <h3>Table &amp; Backend Notes</h3>
+                            <div class="kv-row">
+                                <span>Rows Per Page</span>
+                                <select id="rowsPerPageSelect" class="toolbar-select">
+                                    <option value="5" selected>5 rows</option>
+                                    <option value="8">8 rows</option>
+                                    <option value="10">10 rows</option>
+                                    <option value="20">20 rows</option>
+                                </select>
+                            </div>
+                            <p class="muted-text">
+                                Employee records sync with MySQL via Spring Boot. Profile photos are stored as browser previews only, and Exits/On-Leave modules are not yet tracked in the backend schema.
+                            </p>
+                        </article>
+                    </div>
+                </section>
 
-                    <article class="card settings-card">
-                        <h2>Directory Preferences</h2>
-                        <p class="settings-desc">Customize how employee records are paginated in the directory.</p>
-                        <div class="field-group">
-                            <label for="pageSizeSelect">Rows per page</label>
-                            <select id="pageSizeSelect">
-                                <option value="5" selected>5 employees per page</option>
-                                <option value="8">8 employees per page</option>
-                                <option value="10">10 employees per page</option>
-                                <option value="20">20 employees per page</option>
-                            </select>
-                        </div>
-                        <div class="settings-note">
-                            <i class="fa-solid fa-circle-info"></i>
-                            <span>Employee CRUD syncs directly with MySQL via Spring Boot. Profile photo uploads are currently stored as local browser previews because the backend schema does not include a photo column yet.</span>
-                        </div>
-                    </article>
-                </div>
-            </section>
-        </main>
+                <!-- ==================== GENERIC MODULE VIEW (NON-API SECTIONS) ==================== -->
+                <section class="view-section hidden" id="view-module" aria-label="Module Information">
+                    <div class="section-header-row">
+                        <h1 class="section-title" id="moduleViewTitle">Module</h1>
+                        <button type="button" class="btn-dark" data-jump-view="employees">Back to Employees</button>
+                    </div>
+                    <article class="surface-card module-card" id="moduleViewBody"></article>
+                </section>
+            </main>
+        </div>
     </div>
 </div>
 
-<!-- ==================== EDIT EMPLOYEE MODAL ==================== -->
-<div class="modal-backdrop hidden" id="editEmployeeModal">
-    <section class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+<!-- Floating Action Menu for Table Rows -->
+<div class="row-action-menu hidden" id="rowActionMenu" role="menu">
+    <button type="button" class="row-menu-item" data-menu-action="view">
+        <i class="fa-regular fa-eye"></i> View Details
+    </button>
+    <button type="button" class="row-menu-item" data-menu-action="edit">
+        <i class="fa-regular fa-pen-to-square"></i> Edit Employee
+    </button>
+    <button type="button" class="row-menu-item danger" data-menu-action="delete">
+        <i class="fa-regular fa-trash-can"></i> Delete Employee
+    </button>
+</div>
+
+<!-- ==================== ADD / EDIT EMPLOYEE MODAL ==================== -->
+<div class="modal-backdrop hidden" id="employeeModal">
+    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
         <div class="modal-header">
-            <div class="modal-title-row">
-                <i class="fa-solid fa-pen modal-title-icon"></i>
-                <h2 id="editModalTitle">Edit Employee</h2>
+            <div>
+                <h2 id="employeeModalTitle">Add New Employee</h2>
+                <p id="employeeModalSubtitle">Save employee record to MySQL via Spring Boot API.</p>
             </div>
-            <button type="button" class="modal-close-btn" id="closeEditModalBtn" aria-label="Close modal">
+            <button type="button" class="modal-close" id="closeEmployeeModalBtn" aria-label="Close modal">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
 
-        <form id="editEmployeeForm" novalidate>
-            <input type="hidden" id="editEmployeeId">
-            <div class="modal-body-split">
-                <div class="edit-photo-col">
-                    <div class="edit-photo-circle" id="editPhotoPreview">
-                        <span id="editPhotoInitials">PS</span>
-                    </div>
-                    <input type="file" id="editPhotoInput" accept="image/jpeg,image/png" class="hidden">
-                    <button type="button" class="btn btn-primary btn-sm" id="editChangePhotoBtn">Change Photo</button>
-                    <p class="photo-hint">JPG, PNG up to 2MB</p>
+        <form id="employeeForm" novalidate>
+            <input type="hidden" id="empIdInput">
+
+            <div class="modal-photo-row">
+                <div class="modal-avatar-preview" id="modalPhotoPreview">
+                    <i class="fa-regular fa-user"></i>
                 </div>
-
-                <div class="form-fields-grid">
-                    <div class="field-group">
-                        <label for="editFullName">Full Name</label>
-                        <input type="text" id="editFullName" required maxlength="121" placeholder="Enter full name">
+                <div class="modal-photo-actions">
+                    <input type="file" id="empPhotoInput" accept="image/jpeg,image/png" class="hidden">
+                    <div class="photo-btn-group">
+                        <button type="button" class="btn-secondary btn-xs" id="choosePhotoBtn">Upload Photo</button>
+                        <button type="button" class="btn-link danger hidden" id="removePhotoBtn">Remove</button>
                     </div>
-
-                    <div class="field-group">
-                        <label for="editDepartment">Department</label>
-                        <select id="editDepartment" required>
-                            <option value="">Select Department</option>
-                            <option value="Engineering">Engineering</option>
-                            <option value="Human Resources">Human Resources</option>
-                            <option value="Marketing">Marketing</option>
-                            <option value="Finance">Finance</option>
-                            <option value="Sales">Sales</option>
-                            <option value="Operations">Operations</option>
-                            <option value="IT Support">IT Support</option>
-                            <option value="Quality Assurance">Quality Assurance</option>
-                        </select>
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editEmail">Email Address</label>
-                        <input type="email" id="editEmail" required maxlength="120" placeholder="Enter email address">
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editDesignation">Designation</label>
-                        <select id="editDesignation" required>
-                            <option value="">Select Designation</option>
-                            <option value="Software Engineer">Software Engineer</option>
-                            <option value="Senior Software Engineer">Senior Software Engineer</option>
-                            <option value="HR Manager">HR Manager</option>
-                            <option value="Marketing Executive">Marketing Executive</option>
-                            <option value="Finance Analyst">Finance Analyst</option>
-                            <option value="Sales Executive">Sales Executive</option>
-                            <option value="Operations Lead">Operations Lead</option>
-                            <option value="QA Engineer">QA Engineer</option>
-                            <option value="IT Support Specialist">IT Support Specialist</option>
-                            <option value="__CUSTOM__">Other (Enter custom)…</option>
-                        </select>
-                        <input type="text" id="editCustomDesignation" class="custom-designation-input hidden" maxlength="80" placeholder="Enter custom designation">
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editPhone">Phone Number</label>
-                        <input type="tel" id="editPhone" placeholder="Enter phone number">
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editSalary">Salary (₹)</label>
-                        <input type="number" id="editSalary" required min="1" step="0.01" placeholder="Enter salary">
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editJoiningDate">Date of Joining</label>
-                        <input type="date" id="editJoiningDate" required>
-                    </div>
-
-                    <div class="field-group">
-                        <label for="editStatus">Status</label>
-                        <div class="status-select-wrap">
-                            <span class="status-dot-indicator active" id="editStatusDot"></span>
-                            <select id="editStatus" required>
-                                <option value="ACTIVE">Active</option>
-                                <option value="INACTIVE">Inactive</option>
-                            </select>
-                        </div>
-                    </div>
+                    <span class="field-hint">JPG or PNG up to 2MB (local browser preview)</span>
                 </div>
             </div>
 
-            <div class="form-alert hidden" id="editFormError" role="alert"></div>
+            <div class="modal-form-grid">
+                <div class="form-field">
+                    <label for="empFullName">Full Name <span class="req">*</span></label>
+                    <input type="text" id="empFullName" required maxlength="121" placeholder="e.g. Priya Sharma">
+                </div>
+
+                <div class="form-field">
+                    <label for="empEmail">Email <span class="req">*</span></label>
+                    <input type="email" id="empEmail" required maxlength="120" placeholder="priya@company.com">
+                </div>
+
+                <div class="form-field">
+                    <label for="empPhone">Phone Number</label>
+                    <input type="tel" id="empPhone" placeholder="+91 9876543210">
+                </div>
+
+                <div class="form-field">
+                    <label for="empDepartment">Department <span class="req">*</span></label>
+                    <select id="empDepartment" required>
+                        <option value="">Select Department</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="IT">IT</option>
+                        <option value="IT Support">IT Support</option>
+                        <option value="HR">HR</option>
+                        <option value="Human Resources">Human Resources</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Operations">Operations</option>
+                        <option value="Quality Assurance">Quality Assurance</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="empJobTitle">Job Title <span class="req">*</span></label>
+                    <input type="text" id="empJobTitle" required maxlength="80" list="jobTitleSuggestions" placeholder="e.g. Software Engineer">
+                    <datalist id="jobTitleSuggestions">
+                        <option value="Software Engineer"></option>
+                        <option value="HR Manager"></option>
+                        <option value="UX Designer"></option>
+                        <option value="Marketing Lead"></option>
+                        <option value="Finance Analyst"></option>
+                        <option value="Sales Executive"></option>
+                    </datalist>
+                </div>
+
+                <div class="form-field">
+                    <label for="empSalary">Salary (INR) <span class="req">*</span></label>
+                    <input type="number" id="empSalary" required min="1" step="0.01" placeholder="650000">
+                </div>
+
+                <div class="form-field">
+                    <label for="empJoinedDate">Joined Date <span class="req">*</span></label>
+                    <input type="date" id="empJoinedDate" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="empStatus">Status <span class="req">*</span></label>
+                    <select id="empStatus" required>
+                        <option value="ACTIVE">Active</option>
+                        <option value="INACTIVE">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-error hidden" id="employeeFormError" role="alert"></div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline" id="cancelEditModalBtn">Cancel</button>
-                <button type="submit" class="btn btn-primary" id="updateEmployeeBtn">Update Employee</button>
+                <button type="button" class="btn-secondary" id="cancelEmployeeModalBtn">Cancel</button>
+                <button type="submit" class="btn-dark" id="saveEmployeeBtn">Save Employee</button>
             </div>
         </form>
     </section>
 </div>
 
-<!-- ==================== VIEW EMPLOYEE MODAL ==================== -->
+<!-- ==================== VIEW EMPLOYEE DETAILS MODAL ==================== -->
 <div class="modal-backdrop hidden" id="viewEmployeeModal">
-    <section class="modal view-modal" role="dialog" aria-modal="true" aria-labelledby="viewModalTitle">
+    <section class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="viewModalTitle">
         <div class="modal-header">
-            <div class="modal-title-row">
-                <i class="fa-regular fa-id-badge modal-title-icon"></i>
-                <h2 id="viewModalTitle">Employee Details</h2>
-            </div>
-            <button type="button" class="modal-close-btn" id="closeViewModalBtn" aria-label="Close modal">
+            <h2 id="viewModalTitle">Employee Details</h2>
+            <button type="button" class="modal-close" id="closeViewModalBtn" aria-label="Close modal">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
-
-        <div class="view-modal-body" id="viewEmployeeBody"></div>
-
+        <div class="view-details-body" id="viewEmployeeBody"></div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline" id="closeViewFooterBtn">Close</button>
-            <button type="button" class="btn btn-primary" id="viewToEditBtn">
-                <i class="fa-solid fa-pen-to-square"></i> Edit Employee
-            </button>
+            <button type="button" class="btn-secondary" id="closeViewModalFooterBtn">Close</button>
+            <button type="button" class="btn-dark" id="editFromViewBtn">Edit Employee</button>
         </div>
     </section>
 </div>
 
 <!-- ==================== DELETE CONFIRM MODAL ==================== -->
 <div class="modal-backdrop hidden" id="deleteConfirmModal">
-    <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
-        <div class="confirm-icon danger">
-            <i class="fa-solid fa-trash-can"></i>
+    <section class="modal-dialog modal-xs" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="confirm-body">
+            <div class="confirm-icon danger"><i class="fa-regular fa-trash-can"></i></div>
+            <h2 id="deleteModalTitle">Delete Employee?</h2>
+            <p id="deleteModalMessage">Are you sure you want to delete this employee?</p>
         </div>
-        <h2 id="deleteModalTitle">Delete Employee?</h2>
-        <p id="deleteModalText">Are you sure you want to delete this employee record? This action cannot be undone.</p>
-        <div class="confirm-actions">
-            <button type="button" class="btn btn-outline" id="cancelDeleteBtn">Cancel</button>
-            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Employee</button>
-        </div>
-    </section>
-</div>
-
-<!-- ==================== LOGOUT MODAL ==================== -->
-<div class="modal-backdrop hidden" id="logoutModal">
-    <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
-        <div class="confirm-icon info">
-            <i class="fa-solid fa-right-from-bracket"></i>
-        </div>
-        <h2 id="logoutModalTitle">Workspace Session</h2>
-        <p>PeopleDesk currently runs without user authentication on the backend. Would you like to reset the local view and return to the Dashboard?</p>
-        <div class="confirm-actions">
-            <button type="button" class="btn btn-outline" id="cancelLogoutBtn">Cancel</button>
-            <button type="button" class="btn btn-primary" id="confirmLogoutBtn">Reset &amp; Return Home</button>
+        <div class="modal-footer center">
+            <button type="button" class="btn-secondary" id="cancelDeleteBtn">Cancel</button>
+            <button type="button" class="btn-danger" id="confirmDeleteBtn">Delete</button>
         </div>
     </section>
 </div>
